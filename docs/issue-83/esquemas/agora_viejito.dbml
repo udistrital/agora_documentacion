@@ -1,0 +1,797 @@
+
+Table "administrativa"."tipo_necesidad" {
+  "id" integer [not null]
+}
+
+Table "administrativa"."plan_accion" {
+  "id" integer [not null]
+}
+
+Table "core"."jefe_dependencia" {
+  "id" integer [not null]
+}
+
+Table "core"."medio_pago" {
+  "id" integer [not null]
+}
+
+Table "core"."ordenador_gasto" {
+  "id" integer [not null]
+}
+
+Table "core"."ciudad" {
+  "id_ciudad" integer [not null]
+}
+
+Table "core"."parametro_entidad" {
+  "id" integer [not null]
+}
+
+Table "core"."banco" {
+  "id_codigo" integer [not null]
+}
+
+Table "core"."snies_nucleo_basico" {
+  "id_nucleo" integer [not null]
+}
+
+Table "core"."pais" {
+  "id_pais" integer [not null]
+}
+
+Table "kronos"."unidad_ejecutora" {
+  "id" integer [not null]
+}
+
+Table "agora"."codigo_validacion" {
+  "id_codigo_validacion" integer [pk, not null, default: `nextval('agora.param_codigo_validacion_id_codigo_validacion_seq'::regclass)`]
+  "id_tabla" integer [not null]
+  "tipo_certificacion" numeric(2,0) [not null, note: '1: Evaluacion 2: Objeto']
+  "fecha" timestamp [not null]
+}
+
+Table "agora"."contrato_evaluacion" {
+  "id_contrato" integer [pk, not null, default: `nextval('agora.prov_contrato_id_contrato_seq'::regclass)`]
+  "numero_contrato" numeric(10,0) [not null]
+  "vigencia" numeric(4,0) [not null, note: 'Vigencia del Contrato']
+  "documento_evaluador" "character varying(25)" [not null, note: 'Número de Documento de la Persona que Evalua el Contrato, puede ser un INTERVENTOR o un SUPERVISOR']
+  "fecha_registro" date [not null]
+  "numero_necesidad" numeric(14,0) [not null, note: 'Número de la Necesidad Asociada al Contrato']
+  "estado" "character varying(12)"
+  "unidad_ejecutora" numeric(2,0) [not null, default: 1]
+
+  Checks {
+    `((estado)::text = ANY (ARRAY[('RELACIONADO'::character varying)::text, ('EVALUADO'::character varying)::text]))` [name: 'ckc_estado_cont']
+  }
+
+  Indexes {
+    numero_contrato [type: btree, name: "fki_idObjeto"]
+    documento_evaluador [type: btree, name: "fki_idSupervisor"]
+  }
+}
+
+Table "agora"."contrato_proveedor" {
+  "id_relacion" integer [pk, not null, default: `nextval('agora.prov_contrato_id_relacion_seq'::regclass)`]
+  "id_contrato" integer [not null]
+  "id_proveedor" integer [not null]
+  "vigencia" numeric(4,0) [not null, note: 'Año actual en que se registra el contrato']
+}
+
+Table "agora"."estado_cotizacion" {
+  "id" integer [pk, not null, note: 'identificador unico de la tabla']
+  "nombre" "character varying(20)" [not null, note: 'nombre del estadon de la cotizacion']
+  "estado" boolean [not null, note: 'estado del registro']
+  "descripcion" "character varying(250)" [note: 'descripcion adicional del parametro']
+  Note: 'tabla que parametriza los estados de una cotizacion(Elaborada, Abierta, En Estudio y Cerrada)'
+}
+
+Table "agora"."estado_solicitud_modificacion" {
+  "id" integer [pk, not null, note: 'Identificador primario de la tabla']
+  "nombre" "character varying(50)" [not null, note: 'Nombre del parametro estado solicitud de modificacion.']
+  "descripcion" "character varying(250)" [note: 'Descripción opcional del parámetro.']
+  "codigo_abreviacion" "character varying(20)" [note: 'Código de abreviación, sigla, acrónimo u otra representación corta del registro si se requiere.']
+  "activo" smallint [not null, note: 'Indica si el parametro esta activo']
+  "numero_orden" numeric(5,2) [note: 'En dado caso que se necesite establecer un orden a los registros que no se encuentre definido por aplicación ni por BD. Allí se almacena permitiendo realizar subitems mediante la precisión.']
+  Note: 'Tabla que almacena los estados de las solicitud de modificacion de una cotizacion.'
+}
+
+Table "agora"."evaluacion" {
+  "id_evaluacion" integer [pk, not null, default: `nextval('agora.prov_evaluacion_id_evaluacion_seq'::regclass)`]
+  "id_contrato" integer [not null, note: 'ID del contrato']
+  "fecha_registro" date [not null, note: 'Fecha en que se registro la evaluación']
+  "tiemo_entrega" "character varying(2)" [not null, note: '12: si; 0: no']
+  "cantidades" "character varying(2)" [not null, note: '12: si; 0: no']
+  "conformidad" "character varying(2)" [not null, note: '20: si; 0: no']
+  "funcionalidad_adicional" "character varying(2)" [not null, note: '10: si; 0: no']
+  "reclamaciones" "character varying(2)" [not null, note: '0: si; 12: no']
+  "reclamacion_solucion" "character varying(2)" [not null, default: 0, note: '12: si; 0: no']
+  "servicio_venta" "character varying(2)" [not null, note: '10: si; 0: no']
+  "procedimientos" "character varying(2)" [not null, note: '9: excelente; 6: bueno; 3: regular; 0: malo']
+  "garantia" "character varying(2)" [not null, note: '0: si; 15: no']
+  "garantia_satisfaccion" "character varying(2)" [not null, default: 0, note: '15: si; 0: no']
+  "puntaje_total" numeric(3,0) [not null, default: 0, note: 'Puntaje total de la evaluación']
+  "clasificacion" "character varying" [not null, default: 0, note: '''Clasificacion:
+A: mayor o igual a 100 puntos.
+B: entre 45 y 79 puntos.
+C: Menor o igual a 44 puntos.''']
+
+  Indexes {
+    id_contrato [type: btree, name: "fki_idContrato"]
+  }
+}
+
+Table "agora"."forma_pago" {
+  "id" integer [pk, not null, default: `nextval('agora.forma_pago_id_seq'::regclass)`, note: 'identificador unico de la tabla']
+  "tipo_condicion" integer [not null, note: 'referencia al tipo de condicion que se impondra al paso puede ser tiempo o porcentaje']
+  "valor_condicion" "character varying(1000)" [not null, note: 'corresponder al valor del porcentaje o del tiempo de la condicion']
+  "porcentaje_pago" numeric(14,4) [not null, note: 'indica el porcentaje del pago que se desembolsara una vez cumplida la condicion ']
+  Note: 'tabla que almacena la forma de pago de la cotizacion '
+}
+
+Table "agora"."forma_seleccion" {
+  "id" integer [pk, not null, note: 'identificador unico de la tabla']
+  "nombre" "character varying(20)" [not null, note: 'nombre de forma selección de la cotizacion']
+  "estado" boolean [not null, note: 'estado del registro']
+  "descripcion" "character varying(500)" [note: 'descripcion adicional del parametro']
+  Note: 'almacena las formas de selcción posibles para una cotizacion'
+}
+
+Table "agora"."informacion_interventor" {
+  "id_interventor" integer [pk, not null, note: 'identificador unico de la tabla']
+  "id_proveedor" numeric(10,0) [note: 'numero de documento del intervendor, es llave foranea de la tabla informacion_proveedor']
+  "id_dependencia" integer
+  "estado" "character varying(12)"
+
+  Checks {
+    `((estado)::text = ANY (ARRAY[('ACTIVO'::character varying)::text, ('INACTIVO'::character varying)::text]))` [name: 'ckc_estado_int']
+  }
+  Note: 'tabla que se encarga de almacenar la informacion referente a los interventores de los contratos y que se vinculan a traves del banco de proveedores'
+}
+
+Table "agora"."informacion_persona_juridica" {
+  "num_nit_empresa" "character varying(25)" [pk, not null]
+  "digito_verificacion" numeric(2,0)
+  "procedencia_empresa" "character varying(20)" [not null]
+  "id_ciudad_origen" numeric(10,0)
+  "codigo_pais_dian" numeric(5,0)
+  "codigo_postal" numeric(20,0)
+  "tipo_identificacion_extranjera" "character varying(50)"
+  "num_cedula_extranjeria" "character varying(25)"
+  "num_pasaporte" "character varying(25)"
+  "id_tipo_conformacion" numeric(5,0) [not null]
+  "monto_capital_autorizado" numeric(16,2) [not null]
+  "exclusividad_producto" boolean [not null]
+  "regimen_contributivo" "character varying(12)" [not null]
+  "pyme" boolean [not null]
+  "registro_mercantil" boolean [not null]
+  "sujeto_retencion" boolean [not null]
+  "agente_retenedor" boolean [not null]
+  "responsable_ICA" boolean [not null]
+  "responsable_IVA" boolean [not null]
+  "genero" "character varying(20)" [not null]
+  "nom_proveedor" "character varying(150)" [not null]
+
+  Checks {
+    `((genero)::text = ANY (ARRAY[('MASCULINO'::character varying)::text, ('FEMENINO'::character varying)::text, ('NO APLICA'::character varying)::text]))` [name: 'ckc_genero']
+    `((procedencia_empresa)::text = ANY (ARRAY[('NACIONAL'::character varying)::text, ('EXTRANJERO'::character varying)::text]))` [name: 'ckc_procedencia_empresa']
+    `((regimen_contributivo)::text = ANY (ARRAY[('COMUN'::character varying)::text, ('SIMPLIFICADO'::character varying)::text]))` [name: 'ckc_regimen']
+    `((tipo_identificacion_extranjera)::text = ANY (ARRAY[('CEDULA DE EXTRANJERIA'::character varying)::text, ('PASAPORTE'::character varying)::text]))` [name: 'ckc_tipo_doc_extranjero']
+  }
+
+  Indexes {
+    id_ciudad_origen [type: btree, name: "fki_id_ciudad_origen"]
+    id_tipo_conformacion [type: btree, name: "fki_tipo_conformacion"]
+  }
+}
+
+Table "agora"."informacion_persona_juridica_tipo_entidad" {
+  "id" integer [pk, not null, note: 'Identificador único de la tabla de rompimiento de la relación']
+  "nombre_perfil_entidad" "character varying(50)" [note: 'Nombre de identificación de la relación de la entidad y tipo Sí aplica - (Ejemplo: Diferenciar CAJA de EPS)']
+  "tipo_entidad_id" integer [not null, note: 'Identificador del tipo de relación de la entidad']
+  "informacion_persona_juridica_id" "character varying(25)" [not null, note: 'Identificador de la entidad NIT']
+  "estado" integer [not null, note: 'Estado del parámetro tipo de la relación']
+  Note: 'Tabla para definir la relación de entidad Persona Juridica y tipo (Banco, Aseguradora, EPS.. etc)'
+}
+
+Table "agora"."informacion_persona_natural" {
+  "tipo_documento" numeric(5,0) [not null]
+  "num_documento_persona" "character varying(25)" [pk, not null]
+  "digito_verificacion" numeric(2,0)
+  "primer_apellido" "character varying(50)" [not null]
+  "segundo_apellido" "character varying(50)"
+  "primer_nombre" "character varying(50)" [not null]
+  "segundo_nombre" "character varying(50)"
+  "cargo" "character varying(150)"
+  "id_pais_nacimiento" numeric(5,0) [not null]
+  "perfil" numeric(5,0) [not null]
+  "profesion" "character varying(150)"
+  "especialidad" "character varying(100)"
+  "monto_capital_autorizado" numeric(16,2)
+  "genero" "character varying(20)"
+  "grupo_etnico" "character varying(20)"
+  "comunidad_lgbt" boolean [default: false]
+  "cabeza_familia" boolean [not null, default: false]
+  "personas_a_cargo" boolean [not null, default: false]
+  "numero_personas_a_cargo" numeric(10,0)
+  "estado_civil" "character varying(20)" [not null, default: `'SOLTERO'::charactervarying`]
+  "discapacitado" boolean [not null, default: false]
+  "tipo_discapacidad" "character varying(20)"
+  "declarante_renta" boolean [not null, default: false]
+  "medicina_prepagada" boolean [not null, default: false]
+  "valor_uvt_prepagada" numeric(10,4)
+  "cuenta_ahorro_afc" boolean [not null, default: false]
+  "num_cuenta_bancaria_afc" "character varying(15)"
+  "id_entidad_bancaria_afc" numeric(5,0)
+  "interes_vivienda_afc" numeric(10,4)
+  "dependiente_hijo_menor_edad" boolean [not null, default: false]
+  "dependiente_hijo_menos23_estudiando" boolean [not null, default: false]
+  "dependiente_hijo_mas23_discapacitado" boolean [not null, default: false]
+  "dependiente_conyuge" boolean [not null, default: false]
+  "dependiente_padre_o_hermano" boolean [not null, default: false]
+  "id_nucleo_basico" numeric(10,0)
+  "id_arl" integer
+  "id_eps" integer
+  "id_fondo_pension" integer
+  "id_caja_compensacion" integer
+  "fecha_expedicion_documento" date [not null]
+  "id_ciudad_expedicion_documento" numeric(5,0) [not null]
+  "hijos" boolean [not null, note: 'Es el valor para determinar si tiene hijos o no la persona']
+  "numero_hijos" numeric(4,0) [note: 'Número de hijos que tiene la persona']
+  "pensionado" boolean [not null, note: 'Es el valor para determinar si la persona es pensionada o no']
+  "anexohijos" "character varying(255)" [note: 'Archivo anexo documento soporte número de hijos']
+  "anexodeclaracion" "character varying(255)" [note: 'Archivo anexo documento soporte declaración de renta']
+  "fecha_nacimiento" date [note: 'Es el campo date para registrar la fecha de nacimiento de la persona']
+  "valor_afc" numeric(14,4)
+  "responsable_iva" boolean
+  "recide_colombia" boolean
+  "pension_voluntaria" boolean
+  "valor_pension_voluntaria" numeric(10,4)
+  "migrante" boolean
+  "victima_conflicto" boolean
+  "identidad_genero" "character varying(50)"
+  "orientacion_sexual" "character varying(50)"
+  "persona_expuesta" boolean
+  "experiencia_laboral" numeric(3,0)
+  "experiencia_profesional" numeric(3,0)
+
+  Checks {
+    `((estado_civil)::text = ANY (ARRAY[('SOLTERO'::character varying)::text, ('CASADO'::character varying)::text, ('UNION LIBRE'::character varying)::text, ('VIUDO'::character varying)::text, ('DIVORCIADO'::character varying)::text]))` [name: 'ckc_estado_civil']
+    `((grupo_etnico)::text = ANY (ARRAY[('AFRODESCENDIENTES'::character varying)::text, ('INDIGENAS'::character varying)::text, ('RAIZALES'::character varying)::text, ('ROM'::character varying)::text, ('NO APLICA'::character varying)::text, ('PALENQUEROS'::character varying)::text]))` [name: 'ckc_etnia']
+    `((genero)::text = ANY (ARRAY[('MASCULINO'::character varying)::text, ('FEMENINO'::character varying)::text, ('NO APLICA'::character varying)::text]))` [name: 'ckc_genero']
+  }
+
+  Indexes {
+    id_pais_nacimiento [type: btree, name: "fki_id_pais_nacimiento"]
+    perfil [type: btree, name: "fki_id_perfil"]
+    tipo_documento [type: btree, name: "idParametroTipoDoc"]
+  }
+}
+
+Table "agora"."informacion_proveedor" {
+  "id_proveedor" numeric(10,0) [pk, not null, default: `nextval('agora.prov_proveedor_info_id_proveedor_seq'::regclass)`, note: 'id del proveedor - secuencia de proveedores']
+  "tipopersona" "character varying" [not null, note: 'Tipo de persona. N: Natural ; J: Juridica']
+  "num_documento" "character varying(25)" [not null, note: 'Nit o Cedula del proveedor']
+  "id_ciudad_contacto" numeric(10,0) [not null]
+  "direccion" "character varying(255)" [not null, note: 'Municipio']
+  "correo" "character varying(320)" [not null, note: 'Correo']
+  "web" "character varying(255)" [note: 'Pagina web']
+  "nom_asesor" "character varying(255)"
+  "tel_asesor" "character varying(50)"
+  "descripcion" "character varying"
+  "puntaje_evaluacion" numeric(3,0) [note: 'Puntaje total de las evaluaciones realizadas al proveedor']
+  "clasificacion_evaluacion" "character varying" [note: 'Tipo de clasificacion del proveedor de acuerdo al puntaje total']
+  "estado" numeric(10,0) [not null]
+  "tipo_cuenta_bancaria" "character varying(50)" [not null]
+  "num_cuenta_bancaria" "character varying(20)" [not null]
+  "id_entidad_bancaria" numeric(5,0) [not null]
+  "fecha_registro" "character varying(50)" [not null]
+  "fecha_ultima_modificacion" "character varying(50)" [not null]
+  "nom_proveedor" "character varying(150)"
+  "anexorut" "character varying(255)" [not null]
+  "anexorup" "character varying(255)"
+  "regimen_contributivo" "character varying(20)"
+  "consentimiento" boolean [default: true]
+  "correo_pago" "character varying(320)"
+
+  Checks {
+    `((regimen_contributivo)::text = ANY (ARRAY[('COMUN'::character varying)::text, ('SIMPLIFICADO'::character varying)::text]))` [name: 'ckc_regimen']
+    `((tipo_cuenta_bancaria)::text = ANY (ARRAY[('AHORROS'::character varying)::text, ('CORRIENTE'::character varying)::text, ('EXTRANJERA'::character varying)::text, ('NO APLICA'::character varying)::text]))` [name: 'ckc_tipo_cuenta']
+    `((tipopersona)::text = ANY (ARRAY[('NATURAL'::character varying)::text, ('JURIDICA'::character varying)::text, ('CONSORCIO'::character varying)::text, ('UNION TEMPORAL'::character varying)::text, ('EXTRANJERA'::character varying)::text]))` [name: 'ckc_tipo_persona']
+  }
+
+  Indexes {
+    (num_documento, tipopersona) [unique, name: "uq_num_documento_tipopersona"]
+    id_ciudad_contacto [type: btree, name: "idCiudadContacto"]
+    estado [type: btree, name: "idParametroEstado"]
+  }
+}
+
+Table "agora"."informacion_sociedad_participante" {
+  "id_participante" numeric(10,0) [pk, not null, default: `nextval('agora.sociedad_id_participante_seq'::regclass)`, note: 'identificador unico de cada registro']
+  "id_proveedor_sociedad" numeric(14,0) [note: 'Identificación id_proveedor FK de la Tabla información_proveedor']
+  "id_contratista" numeric(14,0) [note: 'numero de documento del contratista']
+  "porcentaje_participacion" numeric(5,3) [note: 'porcentaje de participacion']
+  "estado" boolean [default: true, note: 'estado del registro']
+
+  Indexes {
+    (id_proveedor_sociedad, id_participante) [unique, name: "uq_sociedad_participante"]
+    id_proveedor_sociedad [type: btree, name: "fki_sociedad_participante_sociedad_temporal"]
+  }
+  Note: 'tabla que almacena la relacion entre los contratistas y las sociedades'
+}
+
+Table "agora"."informacion_sociedad_temporal" {
+  "id_sociedad" numeric(14,0) [pk, not null, default: `nextval('agora.sociedad_id_sociedad_seq'::regclass)`, note: 'identificador unico llave primaria de la tabla']
+  "id_proveedor_sociedad" numeric(14,0) [unique, note: 'Identificación id_proveedor FK de la Tabla información_proveedor']
+  "digito_verificacion" integer [note: 'digito de verificacion de la sociedad temporal']
+  "representante" numeric(14,0) [note: 'documento del representante legal de la sociedad temporal ']
+  "representante_suplente" numeric(14,0) [note: 'documento del representante legal suplente de la sociedad temporal ']
+  "estado" boolean [default: true, note: 'estado del registro']
+
+  Indexes {
+    representante [type: btree, name: "fki_idRepresentante"]
+    representante_suplente [type: btree, name: "fki_idSuplente"]
+  }
+  Note: 'tabla donde se almacena la informacion de las sociedades temporales como consorcios o uniones temporales'
+}
+
+Table "agora"."informacion_supervisor" {
+  "id_supervisor" numeric(10,0) [pk, not null, default: `nextval('agora.param_supervisor_id_supervisor_seq'::regclass)`]
+  "id_proveedor" numeric(10,0) [not null]
+  "id_dependencia" integer [not null]
+  "estado" "character varying(12)"
+
+  Checks {
+    `((estado)::text = ANY (ARRAY[('ACTIVO'::character varying)::text, ('INACTIVO'::character varying)::text]))` [name: 'ckc_estado_sup']
+  }
+
+  Indexes {
+    id_dependencia [type: btree, name: "idDependencia"]
+  }
+}
+
+Table "agora"."inhabilidad" {
+  "id_inhabilidad" numeric(10,0) [pk, not null, default: `nextval('agora.prov_inhabilidad_id_inhabilidad_seq'::regclass)`]
+  "id_proveedor" numeric(10,0) [not null]
+  "tipo_inhabilidad" "character varying(255)" [not null]
+  "tiempo_inhabilidad" "character varying(255)" [not null]
+  "fecha_inhabilidad" date [not null]
+  "descripcion" "character varying(255)" [not null]
+  "anexo_soporte" "character varying(150)" [note: 'Campo para Alamacenar Dirrección Fisica de Documento Adjunto de Soporte']
+
+  Indexes {
+    id_proveedor [type: btree, name: "fki_idProveedor"]
+  }
+}
+
+Table "agora"."item_cotizacion" {
+  "id" integer [pk, not null, default: `nextval('agora.item_cotizacion_id_seq'::regclass)`, note: 'identificador primario de la tabla ']
+  "respuesta_cotizacion_proveedor" integer [not null, note: 'referencia foranea a la tabla solicitud_cotizacion']
+  "item_cotizacion_padre_id" integer [not null, note: 'Es el identificador del item Padre valores registrados por Solicitante']
+  "valor_unitario" numeric(18,2) [not null, note: 'valor unitario del producto']
+  "iva" numeric(15,0) [note: 'Columna que almacena la relación de información del IVA del producto individual, % y existencia o exento']
+  "ficha_tecnica" "character varying(2000)" [not null, note: 'ficha tecnica del producto o servicio']
+  Note: 'tabla que almacena el detalle de los productos de la cotizacion'
+}
+
+Table "agora"."item_cotizacion_padre" {
+  "id" integer [pk, not null, default: `nextval('agora.item_cotizacion_padre_id_seq'::regclass)`, note: 'identificador primario de la tabla ']
+  "objeto_cotizacion_id" integer [not null, note: 'referencia foranea a la tabla objeto_cotizacion']
+  "nombre" "character varying(300)" [not null, note: 'nombre del producto']
+  "descripcion" "character varying(5000)" [not null, note: 'descripcion de o los productos']
+  "tipo_necesidad" integer [not null, note: 'refieren al tipo de item que se esta registrando (BIEN o SERVICIO)']
+  "unidad" integer [note: 'referencia foranea a la tabla de unidad de medida del producto en cuestion ']
+  "tiempo_ejecucion" numeric(4,0) [note: 'coorresponde al tiempo de ejecucion en caso de ser un servicio']
+  "cantidad" numeric(10,2) [not null, note: 'cantidad del producto']
+  Note: 'tabla que almacena el detalle de los productos de la cotizacion registrados por solicitante y estaticos para el proveedor'
+}
+
+Table "agora"."modificacion_item" {
+  "id" integer [pk, not null, default: `nextval('agora.item_cotizacion_padre_id_seq'::regclass)`, note: 'identificador primario de la tabla ']
+  "registro_anterior" json [not null, note: 'almacena toda la informacion del registro anterior']
+  "item_cotizacion_padre" integer [note: 'identificador foraneo que referencia al item modificado']
+  "fecha" timestamp [not null, note: 'fecha de modificacion del item']
+  "solicitud_modificacion_cotizacion" integer [note: 'Referencia Foranera a la tabla solicitud_modificacion_cotizacion']
+  "base" boolean [not null, default: false, note: 'Campo para controlar base original del Cambio Cotización, solicitado y estado inicial de todo el registro general']
+  "registro_nuevo" json [not null, default: `'[{}]'::json`]
+  Note: 'almacena la trazabilidad de modificacion de un item de cotización'
+}
+
+Table "agora"."modificacion_item_cotizacion" {
+  "id" integer [pk, not null, default: `nextval('agora.modificacion_item_cotizacion_id_seq'::regclass)`, note: 'identificador primario de la tabla']
+  "registro_anterior" json [note: 'almacena toda la informacion del registro anterior']
+  "item_cotizacion" integer [note: 'campo foraneo para item cotizacion informacion de items para respuesta de proveedor']
+  "fecha" timestamp [not null, note: '''fecha de modificacion del item para respuesta proveedor
+''']
+  "registro_nuevo" json [not null]
+  "modificacion_respuesta_cotizacion_proveedor" integer [note: '''campo foraneo para infroamcion general de modifiacion respuesta proveedor
+''']
+  "base" boolean [not null, default: false, note: 'Campo para controlar base original del Cambio Cotización, solicitado y estado inicial de todo el registro general']
+
+  Indexes {
+    item_cotizacion [type: btree, name: "fki_modificacion_item_cotizacion_item_cotizacion"]
+  }
+  Note: 'almacena la trazabilidad de modificacion reespuesta para items de cotización por parte del proveedor'
+}
+
+Table "agora"."modificacion_respuesta_cotizacion_proveedor" {
+  "id" integer [pk, not null, default: `nextval('agora.modificacion_respuesta_cotizacion_proveedor_id_seq'::regclass)`, note: 'identificador primario de la tabla']
+  "registro_anterior" json [not null, note: 'almacena toda la informacion del registro anterior']
+  "respuesta_cotizacion_proveedor" integer [not null]
+  "fecha" timestamp [not null, note: 'fecha de modificacion de información para respuesta proveedor']
+  "registro_nuevo" json [not null, note: 'almacena toda la informacion del registro nuevo']
+  "base" boolean [not null, default: false, note: 'Campo para controlar base original del Cambio Cotización, solicitado y estado inicial de todo el registro general']
+
+  Indexes {
+    respuesta_cotizacion_proveedor [type: btree, name: "fki_modificacion_respuesta_cotizacion_proveedor_respuesta_cotiz"]
+  }
+  Note: 'almacena la trazabilidad de modificacion de la información de  reespuesta  por parte del proveedor'
+}
+
+Table "agora"."objeto_cotizacion" {
+  "id" integer [pk, not null, default: `nextval('agora.prov_objeto_contratar_id_objeto_seq'::regclass)`, note: 'ID objeto a contratar']
+  "numero_solicitud" "character varying(14)" [note: 'Número de la Solicitud de Necesidad']
+  "vigencia" numeric(4,0) [not null, note: 'Número de la Vigencia de la Solicitud de Necesidad']
+  "consecutivo" numeric(25,0)
+  "fecha_registro" date [not null, note: 'fecha en que se realizo el registro del objeto']
+  "fecha_solicitud_cotizacion" date [note: 'Fecha en que se realizo la solicitud de la cotizacion']
+  "estado_cotizacion" integer [note: 'referencia foranea al estado de la cotizacion']
+  "unidad_ejecutora" integer [not null, default: 1]
+  "tipo_necesidad" integer [not null]
+  "titulo_cotizacion" "character varying" [not null, note: 'Es el título que el usuario registra para la Cotización']
+  "fecha_apertura" date [not null, note: 'Es la Fecha de Apertura de la Solicitud de Cotización']
+  "fecha_cierre" date [not null, note: 'Es la Fecha de Cierre de la Solicitud de Cotización']
+  "objetivo" "character varying" [not null, note: 'Es el Tema/Objetivos de la Solicitud de Cotización']
+  "requisitos" "character varying" [not null, note: 'Son los Requisitos de la Solicitud de Cotización']
+  "observaciones" "character varying" [note: 'Son Observaciones Adicionales sobre la Solicitud de Cotización']
+  "ordenador_gasto" integer [not null, note: 'Es el identificador (framework) del Responsable de la Solicitud de Cotización']
+  "jefe_dependencia" integer [not null, note: 'Es el identificador del Solicitante Cargo Supervisor de la Solicitud de Cotización']
+  "justificacion_seleccion" "character varying" [note: 'Es la jutificción dela selección de una cotizción por sobre otras']
+  "anexo_cotizacion" "character varying(150)" [note: 'Se almacena el enlace del archivo que detalla la cotización relacionada']
+  "informacion_proveedor" numeric(6,0) [note: 'identificador que  relaciona la informacion del usuario que elaboro la cotizacion']
+  "medio_pago" integer [not null, note: 'referencia a la tabla parametrica medio de pago ']
+  "plan_accion" integer [not null, note: 'referencia al plan de accion en caso de tenerno al cual la cotizacion busca contemplar']
+  "usuario_creo" "character varying(25)" [not null]
+  "forma_seleccion_id" integer [note: 'Columna que almacena la relación de información de la forma de selección aplicada en la cotización']
+  "numero_necesidad" numeric(15,0) [note: 'Columna que almacena el número de la necesidad información de presupuesto de la cotización']
+  "jefe_dependencia_destino" integer [not null, note: 'Es el identificador del Destino Cargo Jefe de la Solicitud de Cotización']
+  "tipo_contrato" integer [not null, note: 'Relaciona el id de tipo_contrato para la cotización con la tipologia de ARGO']
+  "criterio_seleccion" "character varying" [not null, note: 'Relaciona la información de los criterios de seleccion del proveedor']
+  "plazo_ejecucion" "character varying" [not null, note: 'Relaciona la información del plazo de ejecución de la necesidad']
+}
+
+Table "agora"."objeto_cotizacion_actividad_ciiu" {
+  "id" integer [pk, not null, default: `nextval('agora.objeto_cotizacion_actividad_ciiu_id_seq'::regclass)`, note: 'llave primeria de la tabla']
+  "objeto" integer [not null]
+  "subclase" "character varying(4)" [not null]
+}
+
+Table "agora"."objeto_cotizacion_especificacion_tecnica" {
+  "id" integer [pk, not null, note: 'Llave primaria de la tabla']
+  "objeto" integer [not null, note: 'Llave foranea de la tabla objeto cotización']
+  "anexo_tecnico" "character varying" [not null, note: 'Ruta archivo anexo técnico cotización']
+}
+
+Table "agora"."objeto_cotizacion_forma_pago" {
+  "objeto_cotizacion_id" integer [note: 'relaciona el objeto de cotizacion para la forma de pago']
+  "forma_pago_id" integer [note: 'relaciona la Forma de Pago relacionada al Objeto de Cotizacion']
+  Note: 'Tabla de rompimiento para la relacion del Objeto de Cotizacion con muchas Formas de Pago'
+}
+
+Table "agora"."objeto_cotizacion_nucleo_basico" {
+  "id" integer [pk, not null, default: `nextval('agora.objeto_cotizacion_nucleo_basico_id_seq'::regclass)`, note: 'llave primera de la tabla']
+  "objeto" integer [not null]
+  "nucleo" numeric(10,0) [not null]
+}
+
+Table "agora"."observacion_solicitud_cotizacion" {
+  "id" integer [pk, not null, default: `nextval('agora.observacion_solicitud_cotizacion_id_seq'::regclass)`, note: 'Identificador primario de la tabla']
+  "observacion" "character varying(10000)" [not null, note: 'Observacion que el proveedor realiza']
+  "fecha_observacion" timestamp [not null, note: 'fecha de registro de la observacion']
+  "solicitud_cotizacion" integer [note: 'Referencia foranea a la tabla solicitud de cotización']
+  "visto" boolean [not null, note: 'Campo para controlar estado de visto de la observación por parte del solicitante']
+  Note: 'Tabla que almacena las observaciones que un proveedor registra a la cotizacion'
+}
+
+Table "agora"."parametro_estandar" {
+  "id_parametro" numeric(10,0) [pk, not null]
+  "clase_parametro" "character varying(30)"
+  "valor_parametro" "character varying(80)" [not null]
+  "descripcion_parametro" "character varying(50)"
+  "abreviatura" "character varying(10)"
+}
+
+Table "agora"."parametro_nomenclatura_dian" {
+  "id_nomenclatura" numeric(10,0) [pk, not null]
+  "nomenclatura" "character varying(150)"
+  "abreviatura" "character varying(150)"
+  "descripcion" "character varying(150)"
+  "estado" "character varying(20)"
+  "tipo" integer
+
+  Checks {
+    `((estado)::text = ANY (ARRAY[('ACTIVO'::character varying)::text, ('INACTIVO'::character varying)::text]))` [name: 'ckc_estado_nom']
+  }
+  Note: 'Lista de Parametros de todas las Nomenclaturas disponibles en la DIAN para permitir el armado de las Direcciones con Formato de la DIAN'
+}
+
+Table "agora"."parametro_tipo_conformacion" {
+  "id_conformacion" numeric(6,0) [pk, not null]
+  "nombre" "character varying(150)"
+  "descripcion" "character varying(100)"
+  "estado" "character varying(10)"
+  Note: 'Lista de Parametros de los Posibles Tipos de Conformación de una Persona Juridica'
+}
+
+Table "agora"."proveedor_actividad_ciiu" {
+  "id_subclase" "character varying(4)" [not null]
+  "informacion_proveedor_id" numeric(10,0) [not null, default: 2, note: 'Es el identificador del Proveedor al que hacen relación las Actividades Economicas']
+
+  Indexes {
+    (informacion_proveedor_id, id_subclase) [pk, name: "pk_proveedor_actividad_ciiu"]
+    id_subclase [type: btree, name: "fki_idSubclase"]
+  }
+}
+
+Table "agora"."proveedor_representante_legal" {
+  "id_proveedor" numeric(10,0) [not null]
+  "id_representante" "character varying(25)" [not null]
+
+  Indexes {
+    (id_proveedor, id_representante) [pk, name: "pki_relacionNxN"]
+    id_representante [type: btree, name: "fki_id_representante"]
+  }
+}
+
+Table "agora"."proveedor_telefono" {
+  "id_proveedor" numeric(10,0) [not null]
+  "id_telefono" numeric(10,0) [not null]
+
+  Indexes {
+    (id_proveedor, id_telefono) [pk, name: "pki_telefono_proveedor"]
+    id_proveedor [type: btree, name: "idProveedor"]
+    id_telefono [type: btree, name: "idTelefono"]
+  }
+}
+
+Table "agora"."relacion_estado_solicitud_modificacion" {
+  "id" integer [pk, not null, default: `nextval('agora.relacion_estado_solicitud_modificacion_id_seq'::regclass)`, note: 'Identificador primario de la tabla']
+  "responsable" "character varying(25)" [not null, note: 'Responsable de realizar las solicitud y la modificación, normalmente es el jefe de la depedencia sin embargo en algunas ocaciones puede ser otro rol.']
+  "fecha_estado" timestamp [not null, note: 'Fecha en la cual se realiza un cambio de estado']
+  "justificacion" "character varying" [not null, note: 'Corresponde a la justificacion de la solicitud de cotizacion ']
+  "estado_solicitud" integer [not null, note: 'Estado de la solicitud de modificacion de la cotizacion']
+  "solicitud_modificacion_cotizacion" integer [note: 'Referencia foranea a la tabla solicitud_modificacion_cotizacion']
+  Note: 'Relaciona la informacion de las solicitudes de modificacion con los estados'
+}
+
+Table "agora"."relacion_item_solicitud_modificacion" {
+  "id" integer [pk, not null, default: `nextval('agora.relacion_item_solicitud_modificacion_id_seq'::regclass)`, note: 'Identificador primario de la tabla']
+  "solicitud_modificacion_cotizacion" integer [note: 'Refencia foranea a la tabla solicitud_modificacion_cotizacion']
+  "item_cotizacion_padre" integer [note: 'Referencia foranea a la tabla item_cotizacion_padre']
+  "justificacion" "character varying(2000)" [not null, note: 'Jutificiacion de modificacion del item.']
+  Note: 'Relaciona la informacion entre la solicitud de modificacion y los items a modificar'
+}
+
+Table "agora"."respuesta_cotizacion_proveedor" {
+  "id" integer [pk, not null, default: `nextval('agora.prov_respuesta_cotizacion_id_respuesta_seq'::regclass)`]
+  "solicitud_cotizacion" integer [unique]
+  "descripcion" "character varying(500)"
+  "informacion_entrega" "character varying(500)" [note: 'informacion de entrega de los productos y de la ejecucion de los servicios']
+  "descuentos" "character varying"
+  "observaciones" "character varying" [note: 'observaciones del cotizante']
+  "fecha_vencimiento" date [not null]
+  "soporte_cotizacion" "character varying(150)" [not null]
+  "fecha_registro" date [not null]
+  "estado" boolean [not null, default: true]
+}
+
+Table "agora"."respuesta_cotizacion_solicitante" {
+  "id" integer [pk, not null, default: `nextval('agora.prov_respuesta_ordenador_id_respuesta_seq'::regclass)`]
+  "solicitud_cotizacion" integer [not null, note: 'Número de la Solicitud Indvidual x Proveedor']
+  "respuesta" "character varying" [not null, note: 'Respuesta al proveedor']
+  "resultado" integer [not null, note: 'Llave foranea de parametrizacion de la decisión sobre la cotización (Aprobado, Rechazado)']
+}
+
+Table "agora"."resultado_cotizacion" {
+  "id" integer [pk, not null, note: 'identificador unico de la tabla']
+  "nombre" "character varying(20)" [not null, note: 'nombre del estadon del resultado de la cotizacion (aprobado, rechazado)']
+  "estado" boolean [not null, note: 'indica si el estado del registro es activo o inactivo']
+  "descripcion" "character varying(250)" [not null, note: 'descripcion adicional del parametro']
+  Note: 'tabla que parametriza la decison sobre una solicitud de cotizacion individual por proveedor (Aprobado, Rechazado)'
+}
+
+Table "agora"."solicitud_cotizacion" {
+  "id" integer [pk, not null, default: `nextval('agora.prov_solicitud_cotizacion_id_soliciutd_seq'::regclass)`, note: 'Consecutivo ID solicitud de cotizacion']
+  "objeto_cotizacion" integer [not null, note: 'ID del objeto a contratar']
+  "proveedor" numeric(10,0) [not null, note: 'ID del proveedor al que se le solicita la cotizacion']
+  "informado" boolean [not null, default: false, note: 'Campo para controlar envio de correos masivos Cotización en Ambiente AWS']
+
+  Indexes {
+    (objeto_cotizacion, proveedor) [unique, name: "unq_objeto_proveedor"]
+  }
+}
+
+Table "agora"."solicitud_modificacion_cotizacion" {
+  "id" integer [pk, not null, default: `nextval('agora.solicitud_modificacion_cotizacion_id_seq'::regclass)`, note: 'identificador primario de la tabla']
+  "objeto_cotizacion" integer [note: 'Referencia foranea a la tabla objeto cotizacion']
+}
+
+Table "agora"."telefono" {
+  "id_telefono" numeric(10,0) [pk, not null, default: `nextval('agora.prov_proveedor_telefono'::regclass)`]
+  "numero_tel" numeric(10,0) [not null]
+  "extension" numeric(8,0)
+  "tipo" numeric(10,0) [not null]
+}
+
+Table "agora"."tipo_condicion" {
+  "id" integer [pk, not null, note: 'identificador unico de la tabla']
+  "nombre" "character varying(20)" [not null, note: 'nombre de la condicion de forma de pago de la cotizacion']
+  "estado" boolean [not null, note: 'estado del registro']
+  "descripcion" "character varying(250)" [note: 'descripcion adicional del parametro']
+  Note: 'almacena los tipos de condiciones de las formas de pago (TIEMPO O PORCENTAJE)'
+}
+
+Table "agora"."tipo_entidad" {
+  "id" integer [pk, not null, note: 'Identificador único del parametro']
+  "nombre_tipo" "character varying(50)" [not null, note: 'Nombre de identificación del tipo del parámetro']
+  "descripcion" "character varying(150)" [note: 'Descripción sí aplica del tipo de entidad']
+  "abreviatura" "character varying(4)" [note: 'Abreviatura sí aplica del tipo de entidad']
+  "categoria" "character varying(20)" [note: 'Categoría sí aplica del tipo de entidad para agrupaciones']
+  "estado" integer [not null, note: 'Estado del parámetro tipo de entidad asociado']
+  Note: 'Tabla para almacenar parametrización tipo de entidad Persona Juridica (Banco, Aseguradora, EPS.. etc)'
+}
+
+Table "agora"."unidad" {
+  "id" integer [pk, not null, default: `nextval('agora.param_unidades_id_unidad_seq'::regclass)`]
+  "unidad" "character varying(250)" [not null]
+  "tipo" "character varying(250)" [not null]
+  "descripcion" "character varying(250)" [note: 'descripcion del parametro']
+  "estado" boolean [not null, note: 'estado dle registro']
+}
+
+Table "agora"."validacion_ordenador" {
+  "id" integer [pk, not null, default: `nextval('agora.validacion_ordenador_id_seq'::regclass)`, note: 'identificador unico de la tabla']
+  "objeto_cotizacion" integer [note: 'referencia foranea a la tabla objeto_cotizacion']
+  "observaciones" "character varying(5000)" [note: 'observaciones sobre la cotizacion']
+  Note: 'almacena la informacion relacionada con la validacion que el ordenador realiza sobre la cotizacion y la seleccion'
+}
+
+Ref "fk_forma_pago_id":"agora"."forma_pago"."id" ?<? "agora"."objeto_cotizacion_forma_pago"."forma_pago_id" [update: cascade, delete: cascade]
+
+Ref "fk_forma_pago_tipo_condicion":"agora"."tipo_condicion"."id" <? "agora"."forma_pago"."tipo_condicion"
+
+Ref "fk_forma_seleccion_id":"agora"."forma_seleccion"."id" ?<? "agora"."objeto_cotizacion"."forma_seleccion_id" [update: cascade, delete: cascade]
+
+Ref "fk_informacion_persona_juridica_id":"agora"."informacion_persona_juridica"."num_nit_empresa" <? "agora"."informacion_persona_juridica_tipo_entidad"."informacion_persona_juridica_id" [update: cascade, delete: cascade]
+
+Ref "fk_informacion_proveedor_id":"agora"."informacion_proveedor"."id_proveedor" <? "agora"."proveedor_actividad_ciiu"."informacion_proveedor_id" [update: cascade, delete: cascade]
+
+Ref "fk_item_cotizacion_padre_id":"agora"."item_cotizacion_padre"."id" <? "agora"."item_cotizacion"."item_cotizacion_padre_id" [update: cascade, delete: cascade]
+
+Ref "fk_item_cotizacion_padre_tipo_necesidad":"administrativa"."tipo_necesidad"."id" <? "agora"."item_cotizacion_padre"."tipo_necesidad" [update: cascade, delete: cascade]
+
+Ref "fk_item_cotizacion_padre_unidad":"agora"."unidad"."id" ?<? "agora"."item_cotizacion_padre"."unidad" [update: cascade, delete: cascade]
+
+Ref "fk_jefe_dependencia_destino":"core"."jefe_dependencia"."id" <? "agora"."objeto_cotizacion"."jefe_dependencia_destino" [update: cascade, delete: cascade]
+
+Ref "fk_modificacion_item_cotizacion_item_cotizacion":"agora"."item_cotizacion"."id" ?<? "agora"."modificacion_item_cotizacion"."item_cotizacion"
+
+Ref "fk_modificacion_item_cotizacion_modificacion_respuesta_cotizaci":"agora"."modificacion_respuesta_cotizacion_proveedor"."id" ?<? "agora"."modificacion_item_cotizacion"."modificacion_respuesta_cotizacion_proveedor"
+
+Ref "fk_modificacion_item_item_cotizacion_padre":"agora"."item_cotizacion_padre"."id" ?<? "agora"."modificacion_item"."item_cotizacion_padre" [update: cascade, delete: restrict]
+
+Ref "fk_modificacion_item_solicitud_modificacion_cotizacion":"agora"."solicitud_modificacion_cotizacion"."id" ?<? "agora"."modificacion_item"."solicitud_modificacion_cotizacion" [update: cascade, delete: restrict]
+
+Ref "fk_modificacion_respuesta_cotizacion_proveedor_respuesta_cotiza":"agora"."respuesta_cotizacion_proveedor"."id" <? "agora"."modificacion_respuesta_cotizacion_proveedor"."respuesta_cotizacion_proveedor"
+
+Ref "fk_objeto_cotizacion_estado_cotizacion":"agora"."estado_cotizacion"."id" ?<? "agora"."objeto_cotizacion"."estado_cotizacion"
+
+Ref "fk_objeto_cotizacion_id":"agora"."objeto_cotizacion"."id" ?<? "agora"."objeto_cotizacion_forma_pago"."objeto_cotizacion_id" [update: cascade, delete: cascade]
+
+Ref "fk_objeto_cotizacion_informacion_proveedor":"agora"."informacion_proveedor"."id_proveedor" ?<? "agora"."objeto_cotizacion"."informacion_proveedor"
+
+Ref "fk_objeto_cotizacion_item_cotizacion_padre":"agora"."objeto_cotizacion"."id" <? "agora"."item_cotizacion_padre"."objeto_cotizacion_id" [update: cascade, delete: cascade]
+
+Ref "fk_objeto_cotizacion_medio_pago":"core"."medio_pago"."id" <? "agora"."objeto_cotizacion"."medio_pago"
+
+Ref "fk_objeto_cotizacion_tipo_necesidad":"administrativa"."tipo_necesidad"."id" <? "agora"."objeto_cotizacion"."tipo_necesidad"
+
+Ref "fk_objeto_cotizacion_unidad_ejecutora":"kronos"."unidad_ejecutora"."id" <? "agora"."objeto_cotizacion"."unidad_ejecutora"
+
+Ref "fk_objeto_solicitud_jefe_dependencia":"core"."jefe_dependencia"."id" <? "agora"."objeto_cotizacion"."jefe_dependencia"
+
+Ref "fk_objeto_solicitud_ordenador_gasto":"core"."ordenador_gasto"."id" <? "agora"."objeto_cotizacion"."ordenador_gasto"
+
+Ref "fk_objeto_solicitud_plan_accion":"administrativa"."plan_accion"."id" <? "agora"."objeto_cotizacion"."plan_accion"
+
+Ref "fk_observacion_solicitud_cotizacion_solicitud_cotizacion":"agora"."solicitud_cotizacion"."id" ?<? "agora"."observacion_solicitud_cotizacion"."solicitud_cotizacion" [update: cascade, delete: restrict]
+
+Ref "fk_relacion_estado_solicitud_modificacion":"agora"."solicitud_modificacion_cotizacion"."id" ?<? "agora"."relacion_estado_solicitud_modificacion"."solicitud_modificacion_cotizacion" [update: cascade, delete: restrict]
+
+Ref "fk_relacion_estado_solicitud_modificacion_estado_solicitud":"agora"."estado_solicitud_modificacion"."id" <? "agora"."relacion_estado_solicitud_modificacion"."estado_solicitud" [update: cascade, delete: restrict]
+
+Ref "fk_relacion_item_modificacion_solicitud_modificacion":"agora"."solicitud_modificacion_cotizacion"."id" ?<? "agora"."relacion_item_solicitud_modificacion"."solicitud_modificacion_cotizacion" [update: cascade, delete: restrict]
+
+Ref "fk_relacion_item_solicitud_modificacion_item_cotizacion_padre":"agora"."item_cotizacion_padre"."id" ?<? "agora"."relacion_item_solicitud_modificacion"."item_cotizacion_padre" [update: cascade, delete: restrict]
+
+Ref "fk_respuesta_cotizacion_proveedor_producto_cotizacion":"agora"."respuesta_cotizacion_proveedor"."id" <? "agora"."item_cotizacion"."respuesta_cotizacion_proveedor"
+
+Ref "fk_respuesta_ordenador_resultado_cotizacion":"agora"."resultado_cotizacion"."id" <? "agora"."respuesta_cotizacion_solicitante"."resultado"
+
+Ref "fk_sociedad_temporal_sociedad_participante":"agora"."informacion_sociedad_temporal"."id_proveedor_sociedad" ?<? "agora"."informacion_sociedad_participante"."id_proveedor_sociedad" [update: cascade]
+
+Ref "fk_solicitud_cotizacion_respuesta_ordenador":"agora"."solicitud_cotizacion"."id" <? "agora"."respuesta_cotizacion_solicitante"."solicitud_cotizacion"
+
+Ref "fk_solicitud_modificacion_cotizacion":"agora"."objeto_cotizacion"."id" ?<? "agora"."solicitud_modificacion_cotizacion"."objeto_cotizacion" [update: cascade, delete: restrict]
+
+Ref "fk_tipo_entidad_id":"agora"."tipo_entidad"."id" <? "agora"."informacion_persona_juridica_tipo_entidad"."tipo_entidad_id" [update: cascade, delete: cascade]
+
+Ref "fk_validacion_ordenador_objeto_cotizacion":"agora"."objeto_cotizacion"."id" ?<? "agora"."validacion_ordenador"."objeto_cotizacion"
+
+Ref "fki_idCiudad":"core"."ciudad"."id_ciudad" <? "agora"."informacion_proveedor"."id_ciudad_contacto"
+
+Ref "fki_idParametroEstado":"agora"."parametro_estandar"."id_parametro" <? "agora"."informacion_proveedor"."estado"
+
+Ref "fki_idProveedor":"agora"."informacion_proveedor"."id_proveedor" ?<? "agora"."informacion_interventor"."id_proveedor" [update: cascade, delete: cascade]
+
+Ref "fki_idProveedor":"agora"."informacion_proveedor"."id_proveedor" <? "agora"."informacion_supervisor"."id_proveedor" [update: cascade, delete: cascade]
+
+Ref "fki_idProveedor":"agora"."informacion_proveedor"."id_proveedor" <? "agora"."proveedor_telefono"."id_proveedor"
+
+Ref "fki_idTelefono":"agora"."telefono"."id_telefono" <? "agora"."proveedor_telefono"."id_telefono"
+
+Ref "fki_id_arl":"core"."parametro_entidad"."id" ?<? "agora"."informacion_persona_natural"."id_arl" [update: cascade]
+
+Ref "fki_id_banco":"core"."banco"."id_codigo" <? "agora"."informacion_proveedor"."id_entidad_bancaria" [update: cascade]
+
+Ref "fki_id_banco_afc":"core"."banco"."id_codigo" ?<? "agora"."informacion_persona_natural"."id_entidad_bancaria_afc" [update: cascade]
+
+Ref "fki_id_caja_compensacion":"core"."parametro_entidad"."id" ?<? "agora"."informacion_persona_natural"."id_caja_compensacion" [update: cascade]
+
+Ref "fki_id_eps":"core"."parametro_entidad"."id" ?<? "agora"."informacion_persona_natural"."id_eps" [update: cascade]
+
+Ref "fki_id_fondo_pension":"core"."parametro_entidad"."id" ?<? "agora"."informacion_persona_natural"."id_fondo_pension" [update: cascade]
+
+Ref "fki_id_proveedor":"agora"."informacion_proveedor"."id_proveedor" <? "agora"."proveedor_representante_legal"."id_proveedor"
+
+Ref "idContratista":"agora"."informacion_proveedor"."id_proveedor" ?<? "agora"."informacion_sociedad_participante"."id_contratista"
+
+Ref "idContrato":"agora"."contrato_evaluacion"."id_contrato" <? "agora"."contrato_proveedor"."id_contrato"
+
+Ref "idContrato":"agora"."contrato_evaluacion"."id_contrato" <? "agora"."evaluacion"."id_contrato"
+
+Ref "idIdentificacion":"agora"."informacion_proveedor"."id_proveedor" ?<? "agora"."informacion_sociedad_temporal"."id_proveedor_sociedad" [update: cascade]
+
+Ref "idNucleo":"core"."snies_nucleo_basico"."id_nucleo" ?<? "agora"."informacion_persona_natural"."id_nucleo_basico"
+
+Ref "idProveedor":"agora"."informacion_proveedor"."id_proveedor" <? "agora"."contrato_proveedor"."id_proveedor"
+
+Ref "idProveedor":"agora"."informacion_proveedor"."id_proveedor" <? "agora"."inhabilidad"."id_proveedor"
+
+Ref "idProveedor":"agora"."informacion_proveedor"."id_proveedor" <? "agora"."solicitud_cotizacion"."proveedor"
+
+Ref "idRepresentante":"agora"."informacion_proveedor"."id_proveedor" ?<? "agora"."informacion_sociedad_temporal"."representante"
+
+Ref "idSuplente":"agora"."informacion_proveedor"."id_proveedor" ?<? "agora"."informacion_sociedad_temporal"."representante_suplente"
+
+Ref "id_ciudad_origen":"core"."ciudad"."id_ciudad" ?<? "agora"."informacion_persona_juridica"."id_ciudad_origen"
+
+Ref "id_objeto":"agora"."objeto_cotizacion"."id" <? "agora"."objeto_cotizacion_actividad_ciiu"."objeto"
+
+Ref "id_objeto":"agora"."objeto_cotizacion"."id" <? "agora"."objeto_cotizacion_especificacion_tecnica"."objeto" [update: cascade, delete: cascade]
+
+Ref "id_objeto":"agora"."objeto_cotizacion"."id" <? "agora"."objeto_cotizacion_nucleo_basico"."objeto"
+
+Ref "id_objeto_fk":"agora"."objeto_cotizacion"."id" <? "agora"."solicitud_cotizacion"."objeto_cotizacion"
+
+Ref "id_pais_nacimiento":"core"."pais"."id_pais" <? "agora"."informacion_persona_natural"."id_pais_nacimiento"
+
+Ref "id_perfil":"agora"."parametro_estandar"."id_parametro" <? "agora"."informacion_persona_natural"."perfil"
+
+Ref "id_representante":"agora"."informacion_persona_natural"."num_documento_persona" <? "agora"."proveedor_representante_legal"."id_representante"
+
+Ref "id_solicitud":"agora"."solicitud_cotizacion"."id" ?<? "agora"."respuesta_cotizacion_proveedor"."solicitud_cotizacion"
+
+Ref "id_tipo_documento":"agora"."parametro_estandar"."id_parametro" <? "agora"."informacion_persona_natural"."tipo_documento"
+
+Ref "tipo_conformacion":"agora"."parametro_tipo_conformacion"."id_conformacion" <? "agora"."informacion_persona_juridica"."id_tipo_conformacion"
