@@ -72,10 +72,10 @@ operaciones.
 
 **Ruta verificada:** el MID usa el plural `/v1/proveedores/...`. El router de la
 rama `feature/issue-79/implementacion-endpoints-registro-proveedores` de `agora_mid`
-registra `/v1/proveedores/consulta` y no registra la forma singular. La singular
-aparece en el cliente del MF (`gestion-personas-mid.service.ts`, en `develop` y en
-`feature/issue-67`), que la llama como `POST /v1/proveedor/consulta`. Esa llamada
-debe corregirse al plural. También hay una diferencia de contrato: #75 consulta por
+registra `/v1/proveedores/consulta` y no registra la forma singular. El cliente del MF
+llamaba la singular (`POST /v1/proveedor/consulta`) en `develop` y en `feature/issue-67`.
+El commit `5cfece0` de `feature/issue-67` la cambió al plural, y ya no queda la forma
+singular en `src`. También hay una diferencia de contrato: #75 consulta por
 ID de proveedor (`{"id": 1}`) y #79 consulta por `TerceroId` o documento. Son
 operaciones distintas aunque compartan nombre; no reutilizar el cliente de #75 sin
 revisar su cuerpo.
@@ -94,8 +94,8 @@ existentes de `terceros_crud`.
 
 La issue sigue abierta. Su comentario de flujo
 ([consulta y persistencia PN/PJ](https://github.com/udistrital/agora_documentacion/issues/75#issuecomment-7099744718))
-documenta consulta por ID del proveedor, `POST /v1/proveedor/consulta` (singular, ver
-la sección de ruta verificada más abajo),
+documenta consulta por ID del proveedor, `POST /v1/proveedores/consulta` (el MF la llamaba
+en singular hasta el commit `5cfece0`; ver la sección de ruta verificada más arriba),
 recuperación del payload desde el servidor y no confiar en `localStorage` como
 fuente de persistencia. El cuerpo marca muchas subtareas como hechas, pero los
 escenarios y criterios de aceptación siguen pendientes; confirmar PR y pruebas.
@@ -125,6 +125,17 @@ separados (gestión y terceros), `gestion_personas_crud`, `terceros_crud` y
   permite modificar `UsuarioCreacionId` por PUT y reporta `go test ./...`
   exitoso. No asumir que ese campo es inmutable en Cotizaciones: decidirlo
   explícitamente con #78 y el contrato del MID.
+
+### Cambios recientes en `agora_mid` (2 de diciembre)
+
+- `0cd5ef3` (proveedores). Las altas envían `UsuarioCreacionId` y `UsuarioModificacionId`
+  con el tercero que ejecuta la escritura. Los PUT solo envían `UsuarioModificacionId`.
+  Si no hay tercero (`terceroID` igual a 0), los campos de auditoría se omiten. El cambio no
+  elimina la necesidad de un tercero: solo afecta a la auditoría de proveedores. No aplica a
+  Cotizaciones, donde `responsable_tercero_id` y `ordenador_gasto_id` siguen exigiendo un tercero
+  existente.
+- `a7f205a` (proveedores). La consulta acepta búsqueda por `ProveedorId`. La spec
+  `openspec/specs/consulta-proveedor/spec.md` describe ese modo.
 
 ## Patrón técnico de orquestación ya documentado
 
@@ -163,7 +174,10 @@ son más útiles que reutilizar solo el nombre de una ruta:
    (`Numero + TipoDocumentoId` en identificación). Creación de borradores de
    cotización no tiene esa clave; ver `historia_1/spec_study.md`, sección 2.
 5. **Campo omitido/null/vacío:** definirlo en cada DTO de actualización; no
-   inferir semántica de la interfaz.
+   inferir semántica de la interfaz. Proveedores ya copia el registro leído con
+   `clonarPayload` antes del PUT (caracterizaciones natural y jurídica). Cotizaciones
+   necesita el mismo paso, porque su PUT reemplaza el registro completo (verificado el
+   2 de diciembre).
 6. **Observabilidad/privacidad:** identificar la etapa fallida en logs sin
    devolver hosts internos, credenciales ni datos personales.
 7. **E2E verificable:** comprobar respuesta del MID y filas/relaciones

@@ -23,16 +23,17 @@ La lógica de negocio particular de los proveedores no se diseña en esta histor
 - **Fuente de verdad.** El MID. El `localStorage` del MF guarda solo datos de sesión y datos que necesitan varias vistas, incluido el identificador del borrador.
 - **Autoguardado.** Cada guardado va al MID. El MID devuelve el objeto enriquecido al hacer POST. El MF muestra ese resultado.
 
-## 3. Regla de omisión
+## 3. Regla de objeto completo
 
-Esta regla rige en creación y en actualización:
+Decisión de la reunión del 2 de diciembre, que reemplaza la regla de omisión de D-08/D-09:
 
-- **Campo omitido:** no cambia.
-- **Campo con valor o con `null`:** es una intención. `null` borra el valor.
-- **Lista vacía:** reemplaza la lista existente.
-- **Cadena vacía (`""`):** reemplaza la cadena existente.
+- El MF envía el **objeto completo** en cada guardado, tanto en creación como en actualización. Ya no envía payloads parciales.
+- **Todos los valores son finales e intencionales**, incluidas la cadena vacía (`""`) y `null`. No hay "campo omitido que no cambia": lo que el MF manda es el estado completo del borrador.
+- El MID no infiere intención a partir de la interfaz ni fusiona contra el estado previo: recibe el objeto completo y lo persiste con `PUT` (el CRUD reemplaza todo el registro; no hay `PATCH`).
 
-> Decisión (1 de diciembre): la cadena vacía (`""`) se mantiene como reemplazo intencional. El MF es responsable de enviar solo los campos que cambiaron o de cargar el borrador completo antes de enviarlo. El MID no infiere intención a partir de la interfaz.
+> Verificación (2 de diciembre, CRUD local): el `PUT` del CRUD reemplaza todo el registro. Como el MF envía siempre el objeto completo, no se necesita el ciclo leer–fusionar: el MID persiste lo recibido. Un `null` recibido se escribe como `nil`; una cadena vacía se escribe como `""`.
+>
+> Nota de modelo (cambio de CRUD acordado, pendiente): todos los campos de `hist_mst_solicitud_cotizacion` pasan a nullable excepto `estado`, que sigue `NOT NULL`. La creación inicia el estado en Borrador. Así, el objeto completo puede llevar `null` en cualquier campo distinto de `estado` mientras el borrador se completa por pasos.
 
 ## 4. Funcionalidades
 
@@ -71,7 +72,8 @@ E. **Proveedores objetivo (paso 5).**
 - No hay sugerencia ni lista de proveedores elegibles.
 
 F. **Documentos (paso 6).**
-- Referencias a los anexos cargados (identificador UUID, nombre, peso, formato, autor). El payload no lleva archivos.
+- Referencias a los anexos cargados (identificador UUID, nombre, peso, formato, autor). El payload no lleva archivos. Los metadatos viven en `gestor_documental`; el CRUD guarda solo UUID y la relación en la tabla `documento` (cambio acordado, pendiente).
+- Documentos requeridos: la solicitud lleva una lista de requisitos documentales, cada uno con su descripción y la bandera obligatorio o complementario, que se guarda en la tabla `documentos_requeridos` asociada a la solicitud (cambio de CRUD acordado, pendiente). Esta lista describe lo que se exige; no contiene archivos.
 
 G. **Revisión (paso 7).** No aporta datos.
 
@@ -81,15 +83,15 @@ G. **Revisión (paso 7).** No aporta datos.
 
 ### 4.2 Actualizar borrador
 
-**Intención.** Reemplazar los valores de un borrador existente, conservando su identificador. Aplica la regla de omisión de la sección 3.
+**Intención.** Reemplazar los valores de un borrador existente, conservando su identificador. Aplica la regla de objeto completo de la sección 3.
 
 **Origen.** Asistente en modo edición. El autoguardado envía los cambios al MID; hoy guarda en `localStorage`, y eso cambia con esta historia.
 
-**Componentes del payload.** Los mismos de la sección 4.1, con la regla de omisión aplicada por campo.
+**Componentes del payload.** Los mismos de la sección 4.1. El MF envía el objeto completo en cada guardado; `""` y `null` son valores finales.
 
 Además:
-- **Versión base.** Versión y revisión que el MF mostró al abrir el borrador. Sirve para detectar cambios concurrentes. Ver la duda 11.
-- **Justificación.** El paso 7 de la edición la exige. Solo se envía si el flujo la requiere para un borrador; esto está por confirmar.
+- **Id de la versión.** El id de la versión del histórico viaja en el cuerpo. Una versión se modifica (con `PUT`) hasta que cambie de estado (decisión del 2 de diciembre).
+- **Concurrencia.** Se asume que un solo usuario modifica cada solicitud a la vez; no hay control de concurrencia.
 
 **Respuesta.** Igual que en creación: devuelve el objeto enriquecido con los datos de `parametros` y `terceros`, y con el identificador del borrador. Confirmado el 1 de diciembre.
 
@@ -104,7 +106,7 @@ Además:
 - Unidad ejecutora. Vacío significa todas.
 - Estado. Vacío significa todos.
 - Tipo de cotización: bienes, servicios, mixto o todos. El modelo usa `BIEN_Y_SERVICIO`.
-- Búsqueda libre: número, palabra clave o título.
+- Búsqueda libre: número, palabra clave o título. El CRUD filtra por texto parcial con `__icontains` (verificado el 2 de diciembre). El filtro sin operador es exacto.
 - Página (base 0) y tamaño de página.
 
 **Respuesta.** Filas con identificador, vigencia, unidad ejecutora, título, apertura, cierre, dependencia, tipo, estado y los campos opcionales de versión, revisión y última modificación. Total de filas que cumplen el filtro.
@@ -129,7 +131,7 @@ Además:
 - Necesidad, presupuesto y CDP. Los compone el MF desde SICAPITAL.
 - Notificaciones y cotizaciones recibidas. Dependen de publicación y de ofertas, que están fuera de alcance.
 
-**Solicitud inexistente.** La respuesta es nula. El MF la muestra como "solicitud no encontrada".
+**Solicitud inexistente.** Una solicitud bien formada pero inexistente responde `404` (decisión del 2 de diciembre). El MF la muestra como "solicitud no encontrada".
 
 ## 5. Reparto de escrituras
 
@@ -145,11 +147,11 @@ Según la decisión de esta sesión, el MID escribe en tres recursos:
 
 Cada duda indica su estado y el comentario que la acompaña.
 
-1. **Justificación de selección.** Es `NOT NULL` en el CRUD (confirmado en el DBML, el SQL y la tabla de #84). En el MF es el texto que S-11 exige al enviar a validación. Para desbloquear la creación, el MF no lo adjunta y el MID guarda una cadena vacía.
-   > Comentario: si el campo participa en una actualización en un segundo paso o posterior, la nulidad debe reconsiderarse. Cadena vacía no es lo ideal. Hay que confirmarlo con el equipo.
+1. **Justificación de selección.** Era `NOT NULL` en el CRUD y se rellenaba con una cadena vacía para desbloquear la creación.
+   > **Resuelta (2 de diciembre):** el campo pasa a nullable (cambio de CRUD acordado, pendiente) y en la creación se deja en `null`, no en `""`. La creación no incluye la justificación. Cierra D-10.
 
 2. **Plan de acción.** El CRUD lo guarda como entero (`plan_accion_id`). El esquema antiguo lo referencia como `administrativa.plan_accion`, que no aparece en `parametros` ni en las issues. El MF lo captura como texto libre.
-   > Comentario: que se capture como texto es probablemente un error. Queda para análisis. Desde el MID se asume que llega un valor numérico.
+   > **Abierta (2 de diciembre):** sigue sin resolverse; el equipo lo revisa el 3 de diciembre. Desde el MID se asume por ahora que llega un valor numérico.
 
 3. **Responsable y ordenador.** Son enteros que referencian `terceros.tercero.id`. El MF los entrega como IDs.
    > **Resuelta (1 de diciembre):** el responsable y el ordenador deben existir en `terceros`, porque son usuarios logueados. El MID no los crea ni modifica `terceros`. Queda pendiente, en el MF, resolver el código del ordenador (`ORD-0042`) a su ID.
@@ -160,19 +162,22 @@ Cada duda indica su estado y el comentario que la acompaña.
 5. **Número de necesidad.** Se asume entero, igual que la duda 3.
    > Comentario: el MF muestra la etiqueta `NEC-2026-…`. El valor enviado debe ser el número, no la etiqueta. Confirmar el formato.
 
-6. **Listas vacías y cadenas vacías.** Se mantiene la regla de la sección 3.
-   > **Resuelta (1 de diciembre):** se mantiene `""` como reemplazo intencional. El MF envía solo los campos modificados o carga el borrador completo antes de enviarlo. El MID no infiere intención.
+6. **Listas vacías y cadenas vacías.** Rige la regla de objeto completo de la sección 3.
+   > **Resuelta (2 de diciembre):** el MF envía el objeto completo en cada guardado; `""` y `null` son valores finales e intencionales. Se descarta la regla de omisión de D-08/D-09.
 
 7. **Captura de CIIU y SNIES.** Sí entra en el alcance. Ver la sección 4.1, E.
 
-8. **Usuario creador (fuente de la identidad).** Abierta. Confirmado el 1 de diciembre: `UsuarioCreacionId` es nullable y mutable. Las pruebas de integración del CRUD (`mst_solicitud_cotizacion.go` y `TestMstSolicitudCotizacionUsuarioCreacionIdOpcionalOmitido`) y el último comentario de #78 lo confirman. La documentación de #78 que lo describe como obligatorio en el POST está desactualizada. Falta definir de dónde toma el MID la identidad del usuario.
+8. **Usuario creador (fuente de la identidad).** Confirmado el 1 de diciembre: `UsuarioCreacionId` es nullable y mutable. Las pruebas de integración del CRUD (`mst_solicitud_cotizacion.go` y `TestMstSolicitudCotizacionUsuarioCreacionIdOpcionalOmitido`) y el último comentario de #78 lo confirman. La documentación de #78 que lo describe como obligatorio en el POST está desactualizada.
+   > **Resuelta (2 de diciembre):** el MF incluye el `terceroId` en el cuerpo de la petición, igual que en proveedores (`agora_mid:services/caracterizacion_natural.go` escribe la auditoría en el payload: `UsuarioCreacionId` y `UsuarioModificacionId` en el alta, solo `UsuarioModificacionId` en la actualización, con `aplicarAuditoriaAlta`/`aplicarUsuarioModificacion`). El MID no toma la identidad de sesión ni de token: usa el `terceroId` recibido como actor de auditoría. Este `terceroId` no identifica la solicitud ni aporta clave natural al borrador; la visibilidad de las consultas por rol es la duda 9, aparte.
 
-9. **Visibilidad del listado.** Abierta por ahora. En el futuro, un servicio especializado dará el rol de cada usuario. La visibilidad se definirá también por datos de la base, como el usuario creador.
+9. **Visibilidad del listado.**
+   > **Resuelta (2 de diciembre):** los solicitantes (creadores) ven sus solicitudes; los encargados (ordenadores) ven aquellas en que figuran como encargado. No hay más reglas. El MF resuelve el tercero del encargado.
 
-10. **Forma de pago.** Se define la forma de pago en el contrato para que el frontend funcione. Confirmado: al final del registro, los porcentajes suman 100 %. Abierto (1 de diciembre): no es claro si el plan de pagos se registra completo desde el inicio, o si cada pago se registra conforme se hace. Esa diferencia cambia la semántica de `forma_pago`: un plan de la solicitud o pagos registrados 1:N. Mientras tanto, la historia 1 no implementa ninguna regla de porcentajes.
-    > Comentario: esto huele mal. Mantenerlo así por ahora y revisarlo cuando se defina la semántica de `forma_pago`.
+10. **Forma de pago.**
+    > **Resuelta (2 de diciembre):** el plan de pagos se registra completo desde el inicio (plan de la solicitud), con validación de que los porcentajes sumen 100 %. Se descarta la variante de pagos 1:N conforme ocurren.
 
-11. **Control de versión en la actualización.** Abierta. Lo que sí se garantiza es una base para que el guardado y el autoguardado funcionen desde el MID. La gestión o decisión desde el MF queda fuera del alcance.
+11. **Control de versión en la actualización.**
+    > **Resuelta (2 de diciembre):** se asume que un solo usuario modifica cada solicitud a la vez; no hay concurrencia. Una versión se modifica (con `PUT`) hasta que cambie de estado; el id de la versión viaja en el cuerpo.
 
 12. **Respuesta del PUT.** Resuelta (1 de diciembre): igual que el POST, devuelve el objeto enriquecido.
 
@@ -183,4 +188,5 @@ Estas discrepancias quedan pendientes de corregir en los documentos del plan:
 - `plan.md` y `README.md` dicen que el MF llama a SICAPITAL por HTTP. En el código, el cruce es simulado. La decisión de esta sesión es que el MF lee SICAPITAL.
 - El plan de #50 da por hecho que los catálogos de Cotizaciones se leen de `parametros`. En el código, los catálogos son constantes locales.
 - #78 dice que `UsuarioCreacionId` es obligatorio en el POST. Las pruebas dicen lo contrario, y el 1 de diciembre se confirmó que es nullable y mutable. Se corrige la documentación de #78 y del spec.
-- Reintentos: ninguna especificación de `agora_mid` define reintentos automáticos. El MID no reintenta escrituras. Ver `spec_study.md`, sección 2.
+- Reintentos: ninguna especificación de `agora_mid` define reintentos automáticos. El MID no reintenta escrituras. Si un registro falla, responde al MF con fallo. Ver `spec_study.md`, sección 2.
+- Regla de datos: la regla de omisión de D-08/D-09 queda reemplazada por la regla de objeto completo (reunión del 2 de diciembre, sección 3). El MF envía siempre el objeto completo con valores finales.

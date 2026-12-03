@@ -126,9 +126,9 @@ dejó la integración E2E de Cotizaciones pendiente.
 | CIIU y UNSPSC | CIIU en `parametros`; UNSPSC en el catálogo externo consumido por Registro de Proveedores | Definir si el MID solo valida/pasa IDs o si debe resolver datos expandidos. |
 | SNIES / núcleos básicos y unidad de medida | Catálogos del esquema `parametros`; la issue #50 reporta inserciones y PR aprobada/mezclada | Usar los códigos/IDs insertados y no confundir área SNIES con núcleo básico. Verificar los datos en el ambiente de destino. |
 | Responsable, supervisor, proveedor/tercero | `terceros` y CRUD/MID dueño de proveedores | Mantener solo referencias/IDs necesarios; no duplicar persona dentro del CRUD de Cotizaciones. |
-| Dependencia/unidad ejecutora | OIKOS / servicio de estructura organizacional según la pantalla | Confirmar qué IDs valida el backend y cuál es la fuente de autorización. |
-| Necesidad, CDP y presupuesto | SICAPITAL, leído por el MF | El MF lee SICAPITAL y entrega los datos de necesidad al MID en creación y actualización. El CDP no se persiste en el CRUD. |
-| Soportes y documentos | Gestor documental institucional | El CRUD guarda UUID/enlace; acordar ownership, carga, lectura y validación de referencias. |
+| Dependencia/unidad ejecutora | Catálogo común de OIKOS (tabla de ids de dependencias) | Decisión del 2 de diciembre: los ids de dependencia provienen de ese catálogo común de OIKOS. |
+| Necesidad, CDP y presupuesto | SICAPITAL, leído por el MF | El MF lee SICAPITAL y entrega los datos de necesidad al MID en creación y actualización. El CDP no se persiste en el CRUD. El `tipo_necesidad` viene de SICAPITAL como agrupador de necesidades. |
+| Soportes y documentos | Servicio externo `gestor_documental` | Decisión del 2 de diciembre (cambios de CRUD acordados, pendientes): tabla `documento` en el CRUD con los UUID/enlaces y tabla de rompimiento hacia solicitudes/cotizaciones; los metadatos viven en `gestor_documental`, dueño del UUID. Tabla `documentos_requeridos` asociada a `mst_solicitud_cotizacion`, con bandera obligatorio/complementario y descripción. |
 
 El mapeo reportado por el cliente asocia Unidad ejecutora y Estado de solicitud
 con `COTIZACIONES → EST_SOL_COT`; CIIU con `CIIU`; Medio de pago con `MPA`;
@@ -172,9 +172,11 @@ Para cada fila del inventario, completar una ficha con:
    servicio propietario de cada ID, transición, error y política de reintento.
    No pasar a implementación con campos o tablas “por inferir”.
 3. **Resolver brechas.** Revisar con DBA/Funcionamiento: persistencia de
-   subsanaciones/estudios/modificaciones, correlación de notificaciones, IDs
-   externos y política de auditoría. La semántica de `forma_pago` sigue sin decidir
-   (ver [modelo](modelo-y-alcance.md)); la historia 1 no depende de ella.
+   subsanaciones/estudios/modificaciones y correlación de notificaciones. La
+   reunión del 2 de diciembre resolvió la auditoría (`TerceroId` en la raíz),
+   los IDs externos (dependencias desde el catálogo de OIKOS) y la semántica de
+   `forma_pago` (plan completo desde el inicio, validación de 100 %); ver
+   [modelo](modelo-y-alcance.md) y [README](../README.md#decisiones-de-la-reunión-del-2-de-diciembre).
 4. **Aprobar contrato OpenAPI.** Definir el envoltorio MID, IDs devueltos,
    códigos para alta/actualización y errores de dependencias, paginación,
    tratamiento de omitido/vacío/null, idempotencia y autorización.

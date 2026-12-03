@@ -7,7 +7,8 @@ Este documento describe cómo se implementará la lógica de negocio de Cotizaci
 ## 1. Alcance
 
 - **Dentro del alcance:** operaciones de negocio del MID para solicitudes de cotización, su composición sobre el CRUD de Cotizaciones y la integración del MF con esas operaciones.
-- **Fuera del alcance inicial:** persona jurídica, gestión documental, cambios en los contratos de los CRUD, envío y publicación a proveedores, sugerencia de proveedores y cargue masivo (decisión del 1 de diciembre). La lectura de catálogos y de necesidades la hace el MF. El MID consulta `parametros` solo para enriquecer campos.
+- **Fuera del alcance inicial del MID:** persona jurídica, envío y publicación a proveedores, sugerencia de proveedores y cargue masivo (decisión del 1 de diciembre). La lectura de catálogos y de necesidades la hace el MF. El MID consulta `parametros` solo para enriquecer campos.
+- **Cambios de modelo del CRUD acordados (2 de diciembre), pendientes de implementar por el equipo del CRUD:** `hist_mst_solicitud_cotizacion` con todos los campos nullable excepto `estado` (que sigue `NOT NULL` e inicia en Borrador), campo autorreferencial a la versión en el histórico `mst`, tabla `documento` con tabla de rompimiento (metadatos en `gestor_documental`), y tabla `documentos_requeridos` asociada a `mst_solicitud_cotizacion` con bandera obligatorio/complementario y descripción. La historia 1 del MID depende de estos cambios.
 - **Pendiente de decisión:** subsanaciones, estudios de mercado y modificaciones completas. El modelo no tiene tablas para ellos.
 
 ## 2. Piezas y responsabilidades
@@ -27,7 +28,7 @@ Este documento describe cómo se implementará la lógica de negocio de Cotizaci
 | OIKOS | Externo | Dependencias y unidades ejecutoras. | Lo consume el MF hoy. |
 | SICAPITAL | Externo (`sicapital.udistrital.edu.co/ws/presupuesto`) | Necesidad, CDP y presupuesto. | Lo lee el MF y entrega los datos al MID (decisión del 1 de diciembre). El cruce actual del MF es simulado. |
 | Nager.Date | Externo público | Festivos para calcular cierres. | Lo consume el MF y se queda en el MF (decisión del 1 de diciembre). |
-| Gestor documental | Institucional | Almacena documentos. El CRUD guarda solo UUID. | Sin integración. |
+| Gestor documental | `gestor_documental` (externo) | Dueño del UUID y de los metadatos de cada documento. El CRUD guardará los UUID/enlaces en la tabla `documento` (cambio acordado, pendiente). | Integración pendiente. |
 
 ### 2.1 Interacción entre piezas
 
@@ -62,6 +63,9 @@ Regla de capas: el MF no escribe tablas ni coordina CRUDs. El controlador no sec
 
 **`gestion_proveedores_cotizaciones_mf`**
 
+- Rama de referencia para tratar Cotizaciones: `feature/issue-67/integracion-mid-agora`.
+  Es solo referencia del tratamiento de Cotizaciones; el código de Cotizaciones de esa rama
+  sigue con datos simulados.
 - `SolicitudesServiceHttp` que implementa `SolicitudesService` y usa `HttpClient`.
 - Cambio de enlace en `cotizaciones.module.ts` de `SolicitudesServiceMock` a `SolicitudesServiceHttp`. Es el único punto de cambio de las pantallas.
 - Las llamadas a SICAPITAL y a catálogos de `parametros` se quedan en el MF (decisión del 1 de diciembre). El MID no llama a SICAPITAL.
@@ -81,10 +85,10 @@ Solicitud en borrador: crear, actualizar, listar y consultar detalle.
 
 | # | Operación candidata | Escrituras o lecturas | Dependencias | Pendiente |
 |---|---|---|---|---|
-| Solicitud | Crear borrador | Raíz `mst_solicitud_cotizacion`, snapshot `hist_mst_solicitud_cotizacion`, detalles `hist_det_solicitud_cotizacion` y `rel_hist_mst_det_solicitud_cotizacion`, `forma_pago`, actividades, núcleos y especificaciones. | Parámetros (catálogos), terceros (responsable y ordenador, solo lectura), OIKOS (dependencia). | Política ante fallo en medio de la cadena de escrituras. El MID no reintenta; ver `historia_1/spec_study.md`, sección 2. |
-| 2 | Actualizar borrador | Lectura del estado vigente y nueva versión del snapshot, sin tocar el histórico de solicitudes publicadas. | Mismas que la 1. | Semántica resuelta: campo omitido no cambia, `null` borra, `""` reemplaza (1 de diciembre). Falta fijar el DTO de cada campo. |
-| 3 | Listar solicitudes | Lectura de maestro y snapshot vigente, con filtros, orden y paginación. | Autorización por rol y dependencia. | Filtros exactos (vigencia, estado, dependencia, responsable). |
-| 4 | Consultar detalle | Lectura de snapshot, detalles, pagos, segmentación, documentos e invitaciones. | Expansión de datos de catálogos y terceros. | Qué datos se expanden y cuáles devuelve solo el ID. |
+| Solicitud | Crear borrador | Raíz `mst_solicitud_cotizacion` (con `TerceroId` en la raíz), snapshot `hist_mst_solicitud_cotizacion`, detalles `hist_det_solicitud_cotizacion` y `rel_hist_mst_det_solicitud_cotizacion`, `forma_pago`, actividades, núcleos y especificaciones. | Parámetros (catálogos), terceros (responsable y ordenador, solo lectura), OIKOS (dependencia). | El maestro se crea antes que los detalles. Si un registro falla, se responde fallo al MF, sin reintentos. Queda la política de huérfanos entre hijos; ver `historia_1/spec_study.md`, sección 2. |
+| 2 | Actualizar borrador | `PUT` sobre la versión vigente con el id de la versión en el cuerpo; la versión se modifica hasta que cambie de estado. | Mismas que la 1. | Regla de objeto completo: el MF envía el objeto completo y `""`/`null` son valores finales (2 de diciembre). Un solo usuario modifica a la vez; sin concurrencia. |
+| 3 | Listar solicitudes | Lectura de maestro y snapshot vigente, con filtros, orden y paginación. | Visibilidad: creador ve las suyas; encargado las que le corresponden. | Ruta `mid/solicitud-cotizacion` con `GetAll`. |
+| 4 | Consultar detalle | Lectura de snapshot, detalles, pagos, segmentación, documentos e invitaciones. | Expansión total de parámetros; el CRUD expande las FK y el MID compone. | Solicitud inexistente responde `404`. |
 
 **Decisión resuelta:** el MF lee SICAPITAL y entrega los datos de necesidad al MID en creación y actualización. El CDP y el presupuesto no se guardan en el CRUD; los muestra el MF.
 
@@ -107,11 +111,12 @@ Las historias 2 a 8 se estiman por separado, cuando el contrato de cada una est�
 
 ## 4. Brechas de modelo que hay que resolver
 
-1. **`forma_pago`: sin decidir en su cronología.** Confirmado el 1 de diciembre: al final de la solicitud, los porcentajes suman exactamente 100 %. No está decidido si el plan de pagos se registra completo desde el inicio (plan de la solicitud, como en S-02 paso 4 de #33, `sumaPorcentajes` de #44, #68, #73 y #84) o si cada pago se registra cuando ocurre (pagos 1:N, reunión de #78, 28/11/2026). #86 pide aprobación funcional y sigue abierta. La historia 1 no implementa ninguna de las dos reglas.
-2. **Notificaciones.** `notificacion` no tiene vínculo directo con la solicitud desde #73. Definir cómo se correlacionan las de invitación, oferta, decisión y resultado.
-3. **Auditoría.** Confirmado el 1 de diciembre: `UsuarioCreacionId` es nullable y mutable en el CRUD. La documentación de #78 y del spec de proveedores que dice lo contrario está desactualizada. Falta definir qué actor puede escribir cada campo de auditoría, porque la identidad del usuario sigue abierta.
-4. **Histórico.** Confirmar qué operaciones crean un snapshot nuevo, cuáles modifican un borrador y cómo se evita cambiar una solicitud publicada.
-5. **Subsanación, estudios y modificaciones.** Ver la historia 9.
+1. **`forma_pago`: resuelta (2 de diciembre).** El plan de pagos se registra completo desde el inicio (plan de la solicitud), con validación de que los porcentajes sumen 100 %. Se descarta la variante de pagos 1:N conforme ocurren.
+2. **Notificaciones.** `notificacion` no tiene vínculo directo con la solicitud desde #73. Definir cómo se correlacionan las de invitación, oferta, decisión y resultado. (Fuera de la historia 1.)
+3. **Auditoría: resuelta (2 de diciembre).** `UsuarioCreacionId` es nullable y mutable. La identidad del usuario está en la raíz de la solicitud como `TerceroId`; el MF la incluye en el cuerpo y el MID la usa como actor de auditoría. La documentación de #78 y del spec de proveedores que dice lo contrario está desactualizada.
+4. **Histórico: resuelto (2 de diciembre), con cambios de CRUD acordados.** Todos los campos de `hist_mst_solicitud_cotizacion` pasan a nullable, excepto `estado`, que sigue `NOT NULL` y la creación inicia en Borrador (acordado, pendiente de implementar en `cotizaciones_crud`). Una versión se modifica con `PUT` hasta que cambie de estado; el id de la versión viaja en el cuerpo. El histórico `mst` tendrá un campo autorreferencial a la versión sobre la que se escribe (acordado, pendiente). `hist_det` no se origina antes que `hist_mst`: el MID garantiza el maestro antes de postear los detalles.
+5. **Documentos: cambio de CRUD acordado (2 de diciembre), pendiente.** Se crea una tabla `documento` con los UUID/enlaces y una tabla de rompimiento hacia solicitudes/cotizaciones; los metadatos viven en el servicio externo `gestor_documental`, dueño del UUID.
+6. **Subsanación, estudios y modificaciones.** Ver la historia 9.
 
 ## 5. Procedimiento de definición de un contrato
 
@@ -144,21 +149,22 @@ Para el MF no existe OpenSpec. Se usan las tareas de la historia y la matriz de 
 - Solo se propagan IDs de respuestas confirmadas. Nunca se usa `0`.
 - Una escritura parcial no se presenta como éxito. Cada etapa reporta su estado.
 - Una escritura confirmada no se repite automáticamente.
-- En actualizaciones, el campo omitido no cambia, `null` borra el valor y la cadena vacía (`""`) reemplaza el valor existente. El MF envía solo los campos que cambiaron o el borrador completo (decisión del 1 de diciembre).
+- En creación y actualización, el MF envía el objeto completo y todos los valores son finales e intencionales, incluidas la cadena vacía (`""`) y `null` (regla de objeto completo, reunión del 2 de diciembre, que reemplaza la regla de omisión). El CRUD de cotizaciones reemplaza el registro en cada `PUT` y no tiene `PATCH`; el MID persiste el objeto completo recibido.
 - La respuesta indica qué registros se crearon, reutilizaron o actualizaron.
 - `Numero` de documento se maneja como string.
 - Valores numéricos con precisión (`valor_unitario`, `iva`, `porcentaje_pago`) no se redondean en el MID.
 - El MID no crea parámetros ni duplica datos de terceros o proveedores.
 - Las rutas de proveedores del MID usan plural (`/v1/proveedores/...`). El cliente del MF
-  llama `/v1/proveedor/consulta` (singular), que no existe en el router; debe corregirse.
+  llamaba `/v1/proveedor/consulta` (singular), que no existe en el router. El commit `5cfece0`
+  de `gestion_proveedores_cotizaciones_mf` lo cambió al plural.
 
 ## 8. Riesgos y decisiones abiertas
 
 | Tema | Riesgo | Decisión requerida |
 |---|---|---|
 | Origen de necesidad, CDP y presupuesto | Resuelto: el MF lee SICAPITAL y entrega los datos. El CDP no se persiste. | Ninguna para la historia 1. |
-| Fallo a mitad de escrituras de un borrador | Quedan filas huérfanas en el CRUD. Un reintento del cliente puede duplicar el borrador, porque la creación no tiene clave natural. | Política de compensación o reanudación, y clave de idempotencia. |
-| `forma_pago` | Diseño de pagos incorrecto: no se sabe si el plan se registra completo al inicio o si los pagos se registran a medida. La suma final de 100 % sí está confirmada. | Pendiente de decisión funcional (#86). Se revisa antes de la historia de publicación o de pagos. |
+| Fallo a mitad de escrituras de un borrador | Reencuadrado (2 de diciembre): el id confirma existencia. La raíz y el histórico se crean primero y, si fallan, no dejan estado. Si un registro falla, el MID responde fallo al MF, sin reintentos. | Política de huérfanos entre los hijos, con el id ya conocido. |
+| `forma_pago` | Resuelto (2 de diciembre): el plan de pagos se registra completo desde el inicio, con validación de 100 %. | Ninguna para la historia 1. |
 | Notificaciones | Imposible correlacionar invitaciones y decisiones. | Modelo de correlación. |
 | Ruta de #78 | Sin PR integrado, el contrato puede cambiar. | Esperar integración o fijar el commit de referencia. |
 | Subsanaciones y estudios | Sin persistencia. | Historia 9. |

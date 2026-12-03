@@ -46,7 +46,7 @@ el DDL.
 | `hist_det_solicitud_cotizacion` | IDs de detalle/solicitud, nombre/descripción, tipo de bien/servicio, unidad, cantidad, `registro_actual` y `tipo_registro`. |
 | `rel_hist_mst_det_solicitud_cotizacion` | `maestro_id`, `detalle_id`; identifica qué detalles corresponden a cada snapshot. |
 | `hist_mst_solicitud_cotizacion_estado_hist` | Responsable tercero, justificación, estado histórico y snapshot de solicitud. |
-| `forma_pago` | Solicitud, tipo de forma de pago, condición y porcentaje. Su significado (plan de la solicitud o pagos registrados) está sin decidir; ver brecha 2. |
+| `forma_pago` | Solicitud, tipo de forma de pago, condición y porcentaje. Es el plan de la solicitud, registrado completo desde el inicio, con validación de 100 % (decisión del 2 de diciembre); ver brecha 2. |
 | `solicitud_cotizacion_actividad_economica` | Solicitud y `actividad_economica_id`. |
 | `solicitud_cotizacion_nucleo_basico` | Solicitud y `nucleo_basico_id`. |
 | `solicitud_cotizacion_especificacion_tecnica` | Solicitud y `enlace` UUID de documento. |
@@ -108,10 +108,19 @@ dependencias, estados, tipos, actividades y núcleos. El MID debe resolver o
 validar esas referencias con su servicio propietario y conservar los IDs
 retornados; no debe crear parámetros ni duplicar datos de terceros/proveedores.
 
-Los documentos se representan mediante UUID/enlaces, no mediante binarios:
-`hist_mst_cotizacion.soporte_cotizacion` y
-`solicitud_cotizacion_especificacion_tecnica.enlace` requieren acordar el
-servicio documental dueño y el contrato de referencias.
+Los documentos se representan mediante UUID/enlaces, no mediante binarios.
+Decisión de la reunión del 2 de diciembre (cambio de CRUD acordado, pendiente de
+implementar): se crea una tabla `documento` a la que se mueven todos los
+enlaces/UUID, y una tabla de rompimiento relaciona solicitudes/cotizaciones con
+`documento`. Los metadatos de cada documento viven en el servicio externo
+`gestor_documental`, dueño del UUID. Esto reemplaza el almacenamiento de enlaces
+en `solicitud_cotizacion_especificacion_tecnica` y en
+`hist_mst_cotizacion.soporte_cotizacion`.
+
+Además, se añade una tabla `documentos_requeridos` asociada a
+`mst_solicitud_cotizacion`, con una bandera que distingue documento obligatorio de
+complementario y una descripción (cambio de CRUD acordado, pendiente). Describe los
+documentos que exige una solicitud; no almacena archivos ni UUID.
 
 ## Brechas y decisiones obligatorias antes de fijar endpoints
 
@@ -120,16 +129,23 @@ servicio documental dueño y el contrato de referencias.
    S-12 y S-13 existen en el cliente, pero el MID no debe prometer persistencia
    para esos flujos sin confirmar si quedan fuera de alcance, se representan
    con tablas existentes o requieren una evolución del CRUD.
-2. **Semántica de `forma_pago`: cronología abierta.** La tabla tiene `mst_solicitud_cotizacion_id`, `tipo_forma_pago_id`, `condicion` y `porcentaje_pago`. Al final, los porcentajes suman 100 % (confirmado el 1 de diciembre). Falta decidir si el plan completo se registra desde el inicio (plan de la solicitud, según S-02 de #33, #44, #68, #73 y #84) o si cada pago se registra cuando ocurre (pagos 1:N, reunión de #78 del 28/11/2026). [#86](https://github.com/udistrital/agora_documentacion/issues/86) pide aprobación funcional de los pagos y sigue abierta. Esta historia no implementa ninguna de las dos reglas.
+2. **Semántica de `forma_pago`: resuelta (2 de diciembre).** La tabla tiene `mst_solicitud_cotizacion_id`, `tipo_forma_pago_id`, `condicion` y `porcentaje_pago`. El plan de pagos se registra completo desde el inicio (plan de la solicitud), con validación de que los porcentajes sumen 100 %. Se descarta la variante de pagos registrados 1:N conforme ocurren.
 3. **Notificaciones.** El ajuste de [#73](https://github.com/udistrital/agora_documentacion/issues/73#issuecomment-7278525862)
    quitó el vínculo directo de `notificacion` a la solicitud para permitir
    notificaciones de otras entidades. Acordar cómo se correlacionarán las
    notificaciones de invitación, oferta, decisión y resultado.
-4. **Auditoría.** Confirmado el 1 de diciembre: `UsuarioCreacionId` es nullable y mutable. La documentación de #78 que lo describe como obligatorio en el POST está desactualizada. Definir qué actor puede escribir cada campo de auditoría (la identidad del usuario sigue abierta).
-5. **Histórico/versionado.** Confirmar qué operaciones crean un snapshot nuevo,
-   cuáles modifican una versión en borrador y cómo se evita cambiar el
-   histórico de una solicitud ya publicada.
+4. **Auditoría: resuelta (2 de diciembre).** `UsuarioCreacionId` es nullable y mutable. La identidad del usuario está en la raíz de la solicitud como `TerceroId`; el MF la incluye en el cuerpo y el MID la usa como actor de auditoría. La documentación de #78 que describe `UsuarioCreacionId` como obligatorio en el POST está desactualizada.
+5. **Histórico/versionado: resuelto (2 de diciembre), con cambios de CRUD acordados.** Todos los campos de `hist_mst_solicitud_cotizacion` pasan a nullable, excepto `estado`, que sigue `NOT NULL` y la creación inicia en Borrador (cambio de CRUD acordado, pendiente). Una versión se modifica con `PUT` hasta que cambie de estado; el id de la versión viaja en el cuerpo. El histórico `mst` tendrá un campo autorreferencial a la versión sobre la que se escribe (cambio de CRUD acordado, pendiente). `hist_det_solicitud_cotizacion` no se origina antes que `hist_mst_solicitud_cotizacion`: el MID garantiza el maestro antes de postear los detalles.
 
 Las rutas de `swagger/swagger.yml` son CRUD genéricos por recurso
 (`/v1/<recurso>/` y `/v1/<recurso>/{id}`). No son por sí solas los nuevos
 endpoints agregados del MID.
+
+## Comportamiento verificado del CRUD (2 de diciembre)
+
+Resumen de las pruebas contra el CRUD local. El detalle y los casos están en `historia_1/spec_study.md`, sección 9.
+
+- `PUT` reemplaza el registro completo. Un campo opcional omitido queda en `NULL`.
+- No existe `PATCH`.
+- `GET` del listado: filtro exacto con `query=Campo:valor`; texto parcial con `Campo__icontains:valor`; `sortby`, `order`, `limit`, `offset` y `Total`.
+- Campo de filtro inexistente: `500`. Id inexistente en `GET`: `404`. Cuerpo inválido: `400`.
