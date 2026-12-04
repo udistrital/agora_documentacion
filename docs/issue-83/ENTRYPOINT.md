@@ -22,19 +22,19 @@ Verificar lo siguiente y reportar al usuario lo que no coincida con lo esperado:
 - **Ramas de referencia de los repositorios.** Los repositorios y ramas documentados en `README.md` son referencia. Confirmar con el usuario si siguen vigentes. Usar solo comandos de lectura (`git status`, `git branch --show-current`, `git log`).
 - **Decisiones y preguntas abiertas.** Confirmar con el usuario si hubo reuniones o decisiones nuevas que no estén en la carpeta.
 - **Estado en GitHub.** Las issues relacionadas (#83 y las que citen los documentos) pueden haber cambiado. No dar por publicado un comentario que no se haya verificado.
-- **Servicios locales.** Si el trabajo requiere probar contra el entorno, confirmar primero que está disponible. El CRUD de cotizaciones suele estar en `localhost:8080`, y la base en un contenedor PostgreSQL. Confirmar el nombre del contenedor con `docker ps` antes de usarlo.
+- **Servicios locales.** Si el trabajo requiere probar contra el entorno, confirmar primero que está disponible. El CRUD de cotizaciones respondió en `localhost:8085` en la verificación del 3 de diciembre. `commentarios/comment_02-12-2026.md` y versiones anteriores de este documento mencionan `localhost:8080`; ese valor no se comprobó el 3 de diciembre. La base es el contenedor `cotizaciones_db` (PostgreSQL 18), confirmado con `docker ps` el 3 de diciembre.
 
 ## 4. Registro de documentos conocidos
 
-Lista de la última revisión (2 de diciembre de 2026). Verificar contra el resultado de `glob` en cada sesión.
+Lista de la última revisión (3 de diciembre de 2026). Verificar contra el resultado de `glob` en cada sesión.
 
 | Documento | Propósito |
 |---|---|
 | `README.md` | Índice, decisiones de planeación y hallazgos verificados |
 | `ENTRYPOINT.md` | Este archivo |
 | `plan.md` | Plan de implementación del MID |
-| `commentarios/comment_01-12-2026.md` | Decisiones, operaciones, preguntas abiertas y hoja de ruta. Referencia a un comentario externo |
-| `commentarios/resumen_reunion_historia_1.md` | Hechos verificados y opciones para la reunión de dudas |
+| `commentarios/comment_*.md` | Comentarios de avance por fecha y referencias a comentarios externos. No se modifican los comentarios externos |
+| `commentarios/verificacion/` | Registros de verificación en vivo, por fecha |
 | `cotizaciones/plan-endpoints-mid.md` | Inventario de operaciones y contratos candidatos |
 | `cotizaciones/modelo-y-alcance.md` | Modelo del CRUD, brechas y comportamiento verificado |
 | `historia_1/payloads.md` | Payloads y reglas de la historia 1 |

@@ -111,7 +111,26 @@ Además:
 
 **Respuesta.** Filas con identificador, vigencia, unidad ejecutora, título, apertura, cierre, dependencia, tipo, estado y los campos opcionales de versión, revisión y última modificación. Total de filas que cumplen el filtro.
 
-**Visibilidad.** Por decidir (duda 9). Se deja abierta.
+**Contrato propuesto (3 de diciembre, pendiente de revisión con el equipo).**
+
+- **Rutas.** `GET /v1/solicitudes-cotizacion/solicitante/:terceroId` lista las solicitudes creadas por el tercero (`usuario_creacion_id`). `GET /v1/solicitudes-cotizacion/encargado/:terceroId` lista las que tienen al tercero como encargado (`responsable_tercero_id`). Subrutas con id literal: los ids son enteros positivos y los literales se validan. Sin verificación de identidad en esta historia; el token más allá del gateway está por confirmar.
+- **Parámetros opcionales.** `vigencia` (entero), `unidadEjecutora` (entero), `estado` (entero, `estado_id`), `pagina` (base 0, default 0), `tamanio` (default 10), `busqueda` (bloqueante 1) y `tipo` (bloqueante 2). Vacío o ausente significa todos. Nombres en PascalCase en el JSON.
+- **Reglas.** Solo la versión vigente (`registro_actual = true`). Orden `Id` descendente. Un parámetro inválido responde 400. Una lista vacía responde 200 con `Total: 0`. El POST y el PUT exigen `TerceroId` en la raíz; las solicitudes con `usuario_creacion_id` nulo, anteriores a este contrato, no aparecen en el listado del solicitante.
+- **Respuesta 200.** `{ "Total", "Pagina", "TamanioPagina", "Data": [ { "Id", "Vigencia", "UnidadEjecutoraId", "Titulo", "FechaApertura", "FechaCierre", "DependenciaSolicitanteId", "Tipo", "Estado" } ] }`.
+- **`plan_accion`.** En el contrato viaja como texto. Su tratamiento en el procesamiento interno queda abierto y explícito.
+- **`vigencia = histórico`.** Se retira: es un artefacto de la maquetación.
+
+**Bloqueante 1: búsqueda libre.** El CRUD no tiene OR. Verificado el 3 de diciembre:
+- `Titulo__icontains:verif|hola` devuelve `Total: 0`, aunque existe un título con "verif".
+- `Id__in:1|2` devuelve 404, y `Id__in:1,2` devuelve 400, porque la coma separa condiciones.
+- `Id__in` acepta un solo valor.
+- Las condiciones separadas por coma se combinan con AND.
+
+Opciones: (a) tres consultas, una por campo, y unión en el MID, con paginación inexacta; (b) buscar solo por título en la primera iteración; (c) un campo de texto combinado en el CRUD, que es un cambio de CRUD. Recomendación preliminar: (b).
+
+**Bloqueante 2: filtro por bien o servicio.** Es requisito de la pantalla. El dato está en `hist_det_solicitud_cotizacion.tipo_bien_servicio_id`, no en el maestro. El filtro sobre el detalle funciona (`Total: 1`), pero el maestro no tiene un campo de tipo ni se puede unir con el detalle en una consulta. Regla propuesta para derivar el tipo de la solicitud: BIEN si todos sus ítems son de bien, SERVICIO si todos son de servicio, MIXTO si hay de ambos. Opciones: (a) filtrar en el MID, consultando detalles y luego maestros uno a uno, sin paginación exacta; (b) un endpoint especial o un campo `tipo` derivado en el CRUD, que es un cambio de CRUD y es la opción recomendada; (c) retirar el filtro de esta historia.
+
+Ambos bloqueantes se revisan con el equipo antes de cerrar el contrato.
 
 ### 4.4 Ver detalle
 

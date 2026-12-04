@@ -106,13 +106,30 @@ Detalle en `historia_1/spec_study.md`, sección 9.
 - Un campo de filtro inexistente devuelve `500`. El MID debe validar los campos antes de llamar al CRUD.
 - Proveedores ya usa el patrón de copiar el registro leído con `clonarPayload` antes del `PUT`.
 
+### Exploración del listado de solicitudes (3 de diciembre)
+
+- Contrato de listado en `historia_1/payloads.md`, §4.3: rutas por solicitante y encargado, parámetros, reglas, respuesta y decisiones tomadas.
+- Dos bloqueantes, pendientes de revisión con el equipo:
+  - **Búsqueda libre.** El CRUD no tiene OR, y `__in` acepta un solo valor (`Titulo__icontains:verif|hola` devuelve 0).
+  - **Filtro por bien o servicio.** El tipo vive en el detalle (`tipo_bien_servicio_id`), y el maestro no lo tiene.
+- Decisiones tomadas: rutas B (`/v1/solicitudes-cotizacion/solicitante|encargado/:terceroId`), sin verificación de identidad por ahora, `plan_accion` como texto en el contrato, y `TerceroId` obligatorio en POST y PUT.
+
+### Cliente de cotizaciones en el MID (3 de diciembre)
+
+- Implementado en `agora_mid:services/cotizaciones.go`: `GetAllCotizaciones`, `GetOneCotizaciones`, `PostCotizaciones` y `PutCotizaciones`. Host `CotizacionesCrudHost`, expandido desde `COTIZACIONES_CRUD_SERVICE`. Reutiliza `http_utils.go`.
+- Pruebas: 165 pruebas de `services` pasan con `go test ./services/...`, `go vet` y `go build ./...` pasan, y `openspec validate --strict` pasa.
+- Verificación en vivo contra el CRUD en `localhost:8085` y la base `cotizaciones_db`. Detalle en `commentarios/verificacion/verificacion_03-12-2026.md`.
+- Se corrigió una fuga de filtros en el log de transporte (`registrarLogs` en `http_utils.go`). Como la utilidad es compartida, la corrección aplica también a terceros y proveedores.
+- El `PUT` acepta cambiar `UsuarioCreacionId` (de 7 a 99 en la prueba). La capa de negocio debe conservarlo.
+- Limitación: la verificación de parámetros (`localhost:8083`) usó servidores `httptest`, porque el CRUD de parámetros no estaba levantado.
+
 ### Cliente del CRUD y parámetros (2 de diciembre)
 
 - El cliente de cotizaciones se diseña como gemelo del service de proveedores (`agora_mid:services/gestion_proveedores.go`): `GetAll`, `GetOne`, `Post` y `Put` genéricos sobre los recursos `/v1/<recurso>/`, reutilizando las utilidades compartidas de `agora_mid:services/http_utils.go`. Host propio `CotizacionesCrudHost` (variable `COTIZACIONES_CRUD_SERVICE`). Actualiza con `PUT`, no `PATCH`.
 - `parametros-crud-cliente` **no** es un cliente HTTP genérico gemelo de `terceros-crud-cliente`. Documenta el `ParametrosService` ya existente (`agora_mid:services/parametros.go`): lectura de catálogos para validar existencia y vigencia, resolución por código y tipo con desambiguación por menor Id, distinción entre `404` (ausencia) y error de dependencia (fallo), y caché con vencimiento. Es solo lectura.
 - La clave de configuración de parámetros ya está resuelta y no es una duda abierta: `PARAMETROS_CRUD_SERVICE` → `conf/app.conf` → `config.Load` → `urls["parametros"]` → inyección en `NewParametrosService` (`agora_mid:main.go`). El `ParametrosService` recibe la URL base inyectada; no lee una clave de configuración. La forma `ParamtrosCrudHost` es una errata en `conf/app.conf` y en los cambios activos de proveedores; las specs publicadas ya usan `PARAMETROS_CRUD_SERVICE`.
 - Antes de este cambio no existía una especificación del consumo de parámetros: el comportamiento aparecía disperso como requisito dentro de las specs de caracterización. La nueva capacidad `parametros-crud-cliente` consolida ese comportamiento sin modificar las specs de caracterización.
-- El cambio de OpenSpec `cotizaciones-cliente-crud` ya está redactado y validado en `agora_mid:openspec/changes/cotizaciones-cliente-crud/` (proposal, specs de `cotizaciones-crud-cliente` y `parametros-crud-cliente`, design y tasks). Pendiente de implementación.
+- El cambio de OpenSpec `cotizaciones-cliente-crud` está implementado, verificado y archivado en `agora_mid:openspec/changes/archive/2026-12-03-cotizaciones-cliente-crud/` (proposal, specs, design y tasks). Sus specs se publicaron en `agora_mid:openspec/specs/cotizaciones-crud-cliente/` y `agora_mid:openspec/specs/parametros-crud-cliente/`. El código está en la rama `feature/issue-83/cliente-cotizaciones-crud` (commits `94f0ced`, `c19b4f6`, `8a30f61`), sin integrar en `develop`.
 - **Identidad del usuario (duda 8, cerrada el 2 de diciembre):** el MF incluye el `terceroId` en el cuerpo de la petición, como en proveedores. El MID lo usa como actor de auditoría (`UsuarioCreacionId` y `UsuarioModificacionId` en el alta; solo `UsuarioModificacionId` en la actualización), que viaja en el cuerpo. No toma la identidad de sesión ni de token.
 - **Idempotencia de la creación (reencuadrada el 2 de diciembre):** la creación es por pasos y el id confirma la existencia. La raíz `mst_solicitud_cotizacion` se crea primero y aislada; el histórico `hist_mst_solicitud_cotizacion` después, colgando de ese id. En ambos POST, el éxito devuelve el id y el fallo no deja estado parcial, así que reintentar es inocuo y no se necesita clave de idempotencia ni preflight. Dos borradores de contenido idéntico son legítimos: el contenido no es clave. Queda abierta solo la política de fallo parcial entre los hijos, ya con el id conocido.
 
@@ -159,7 +176,7 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 
 ### Contrato de la operación del maestro
 
-- **Ruta.** `mid/solicitud-cotizacion/[{id}[/detalle[/{id}]]]`, con verbos `POST`, `GetAll`, `Get`, `Put` y `Delete`. Cuerpo completo en cada escritura.
+- **Ruta.** `mid/solicitud-cotizacion/[{id}[/detalle[/{id}]]]`, con verbos `POST`, `GetAll`, `Get`, `Put` y `Delete`. Cuerpo completo en cada escritura. El listado se cambió el 3 de diciembre a `/v1/solicitudes-cotizacion/solicitante|encargado/:terceroId` (ver `historia_1/payloads.md`, §4.3).
 - **Inexistente.** Una solicitud bien formada pero inexistente responde `404`.
 
 ### Cambios de modelo del CRUD acordados y pendientes

@@ -21,7 +21,7 @@ Este documento describe cómo se implementará la lógica de negocio de Cotizaci
 | `SolicitudesServiceHttp` | MF (por crear) | Implementación que llama al MID mediante `HttpClient`. | No existe. |
 | Controladores | `agora_mid:controllers/` | Leen la petición, validan formato, pasan `context.Context` y arman el envoltorio. | Solo existe `ProveedorNaturalController`. |
 | Coordinación | `agora_mid:services/` | Orden de lecturas y escrituras, validación de negocio, transiciones de estado y composición de la respuesta. | Solo existen las de registro de proveedores. |
-| Clientes HTTP del CRUD | `agora_mid:services/` | Operaciones `GetAll`, `GetOne`, `Post` y `Put` contra cada recurso. | Existen para terceros y proveedores. Falta el de Cotizaciones. |
+| Clientes HTTP del CRUD | `agora_mid:services/` | Operaciones `GetAll`, `GetOne`, `Post` y `Put` contra cada recurso. | Existen para terceros y proveedores. Cotizaciones: implementado en la rama `feature/issue-83/cliente-cotizaciones-crud` (`GetAll`, `GetOne`, `Post` y `Put`, verificado en vivo). No está integrado en `develop`. |
 | CRUD de Cotizaciones | `cotizaciones_crud` (rama `feature/78-nuevo-modelo`, PR abierto) | Recursos genéricos `/v1/<recurso>/` y `/v1/<recurso>/{id}` sobre las 20 tablas. | Sin cambios previstos. |
 | Parámetros | `parametros` | Catálogos de estado, tipo de necesidad, forma de pago, CIIU, UNSPSC y SNIES. | Servicio externo. |
 | Terceros y proveedores | `terceros_crud`, `gestion_proveedores_crud` | Persona, identificación y proveedor. | Servicios externos, con clientes en `agora_mid`. |
@@ -56,7 +56,7 @@ Regla de capas: el MF no escribe tablas ni coordina CRUDs. El controlador no sec
 
 - Controladores nuevos bajo `/v1/cotizaciones/` (uno por operación de negocio o agrupados por recurso, según la aprobación del inventario).
 - Coordinación nueva en `services/` con una función por operación, siguiendo el patrón de `registro_proveedor_natural.go`.
-- Cliente HTTP nuevo para el CRUD de Cotizaciones, con su host en configuración (por ejemplo `CotizacionesCrudHost`), siguiendo `terceros.go` y `gestion_proveedores.go`.
+- Cliente HTTP del CRUD de Cotizaciones, con su host en configuración (`CotizacionesCrudHost`, variable `COTIZACIONES_CRUD_SERVICE`). **Implementado** en `agora_mid:services/cotizaciones.go` (rama `feature/issue-83/cliente-cotizaciones-crud`), siguiendo `terceros.go` y `gestion_proveedores.go`. Las specs `cotizaciones-crud-cliente` y `parametros-crud-cliente` quedaron publicadas en `openspec/specs/` al archivar el cambio `cotizaciones-cliente-crud`. Falta todo lo que sigue en esta lista: coordinación, controladores, rutas, modelos y swagger.
 - Modelos de entrada y salida en `models/`.
 - Ruta en `routers/router.go` bajo el namespace `/v1`.
 - Pruebas con `httptest` por cada CRUD consumido, y actualización de `swagger/swagger.yml`.
@@ -87,7 +87,7 @@ Solicitud en borrador: crear, actualizar, listar y consultar detalle.
 |---|---|---|---|---|
 | Solicitud | Crear borrador | Raíz `mst_solicitud_cotizacion` (con `TerceroId` en la raíz), snapshot `hist_mst_solicitud_cotizacion`, detalles `hist_det_solicitud_cotizacion` y `rel_hist_mst_det_solicitud_cotizacion`, `forma_pago`, actividades, núcleos y especificaciones. | Parámetros (catálogos), terceros (responsable y ordenador, solo lectura), OIKOS (dependencia). | El maestro se crea antes que los detalles. Si un registro falla, se responde fallo al MF, sin reintentos. Queda la política de huérfanos entre hijos; ver `historia_1/spec_study.md`, sección 2. |
 | 2 | Actualizar borrador | `PUT` sobre la versión vigente con el id de la versión en el cuerpo; la versión se modifica hasta que cambie de estado. | Mismas que la 1. | Regla de objeto completo: el MF envía el objeto completo y `""`/`null` son valores finales (2 de diciembre). Un solo usuario modifica a la vez; sin concurrencia. |
-| 3 | Listar solicitudes | Lectura de maestro y snapshot vigente, con filtros, orden y paginación. | Visibilidad: creador ve las suyas; encargado las que le corresponden. | Ruta `mid/solicitud-cotizacion` con `GetAll`. |
+| 3 | Listar solicitudes | Lectura de maestro y snapshot vigente, con filtros, orden y paginación. | Visibilidad: creador ve las suyas; encargado las que le corresponden. | Rutas `/v1/solicitudes-cotizacion/solicitante/:terceroId` y `/encargado/:terceroId` (decisión del 3 de diciembre, ver `historia_1/payloads.md`, §4.3). |
 | 4 | Consultar detalle | Lectura de snapshot, detalles, pagos, segmentación, documentos e invitaciones. | Expansión total de parámetros; el CRUD expande las FK y el MID compone. | Solicitud inexistente responde `404`. |
 
 **Decisión resuelta:** el MF lee SICAPITAL y entrega los datos de necesidad al MID en creación y actualización. El CDP y el presupuesto no se guardan en el CRUD; los muestra el MF.
@@ -154,6 +154,7 @@ Para el MF no existe OpenSpec. Se usan las tareas de la historia y la matriz de 
 - `Numero` de documento se maneja como string.
 - Valores numéricos con precisión (`valor_unitario`, `iva`, `porcentaje_pago`) no se redondean en el MID.
 - El MID no crea parámetros ni duplica datos de terceros o proveedores.
+- El `PUT` del CRUD acepta cambiar `UsuarioCreacionId`. Verificado el 3 de diciembre: un `PUT` con `UsuarioCreacionId: 99` sobre un registro creado por el usuario 7 lo dejó en 99, tanto con el cliente del MID como por HTTP directo. El cliente de transporte no lo impide. La coordinación debe leer el registro, conservar `UsuarioCreacionId` y enviar el objeto completo. Ver `commentarios/verificacion/verificacion_03-12-2026.md`.
 - Las rutas de proveedores del MID usan plural (`/v1/proveedores/...`). El cliente del MF
   llamaba `/v1/proveedor/consulta` (singular), que no existe en el router. El commit `5cfece0`
   de `gestion_proveedores_cotizaciones_mf` lo cambió al plural.
@@ -169,6 +170,8 @@ Para el MF no existe OpenSpec. Se usan las tareas de la historia y la matriz de 
 | Ruta de #78 | Sin PR integrado, el contrato puede cambiar. | Esperar integración o fijar el commit de referencia. |
 | Subsanaciones y estudios | Sin persistencia. | Historia 9. |
 | Nager.Date | Dependencia pública que el MF llama directo. | Se queda en el MF (decisión del 1 de diciembre). El MID no consulta festivos. |
+| Búsqueda libre del listado (bloqueante) | El CRUD no tiene OR. `__in` acepta un solo valor; verificado el 3 de diciembre. | Revisar con el equipo: consultas por campo en el MID, búsqueda solo por título o campo combinado en el CRUD. Ver `historia_1/payloads.md`, §4.3. |
+| Filtro de bien o servicio del listado (bloqueante) | `tipo_bien_servicio_id` vive en el detalle. El maestro no tiene tipo ni se puede unir con el detalle en una consulta. | Revisar con el equipo: regla de derivación (BIEN, SERVICIO, MIXTO) y si el CRUD agrega un campo `tipo` o un endpoint especial. Ver `historia_1/payloads.md`, §4.3. |
 
 ## 9. Referencias
 
