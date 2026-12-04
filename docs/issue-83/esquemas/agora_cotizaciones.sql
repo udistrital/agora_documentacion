@@ -58,6 +58,7 @@ CREATE TABLE "cotizaciones"."hist_mst_cotizacion" (
   "fecha_vencimiento" timestamp NOT NULL,
   "soporte_cotizacion" uuid NOT NULL,
   "registro_actual" boolean NOT NULL,
+  "anterior_id" integer,
   "activo" boolean NOT NULL DEFAULT (true),
   "fecha_creacion" timestamp NOT NULL DEFAULT (now()),
   "usuario_creacion_id" integer,
@@ -71,29 +72,30 @@ CREATE TABLE "cotizaciones"."hist_mst_solicitud_cotizacion" (
   "numero_solicitud" varchar(20),
   "vigencia" smallint,
   "consecutivo" integer,
-  "fecha_procesamiento" timestamp NOT NULL,
+  "fecha_procesamiento" timestamp,
   "estado_id" integer NOT NULL,
-  "unidad_ejecutora_id" integer NOT NULL,
-  "tipo_necesidad_id" integer NOT NULL,
-  "titulo" text NOT NULL,
-  "fecha_apertura" date NOT NULL,
-  "fecha_cierre" date NOT NULL,
-  "objetivo" text NOT NULL,
-  "requisitos" text NOT NULL,
-  "observaciones" text NOT NULL,
-  "ordenador_gasto_id" integer NOT NULL,
-  "dependencia_solicitante_id" integer NOT NULL,
-  "justificacion_seleccion" text NOT NULL,
-  "medio_pago_id" integer NOT NULL,
-  "plan_accion_id" integer,
-  "responsable_tercero_id" integer NOT NULL,
+  "unidad_ejecutora_id" integer,
+  "tipo_necesidad_id" integer,
+  "titulo" text,
+  "fecha_apertura" date,
+  "fecha_cierre" date,
+  "objetivo" text,
+  "requisitos" text,
+  "observaciones" text,
+  "ordenador_gasto_id" integer,
+  "dependencia_solicitante_id" integer,
+  "justificacion_seleccion" text,
+  "medio_pago_id" integer,
+  "plan_accion" text,
+  "responsable_tercero_id" integer,
   "metodo_seleccion_id" integer,
   "numero_necesidad" numeric(15,0),
-  "dependencia_destino_id" integer NOT NULL,
+  "dependencia_destino_id" integer,
   "tipo_contrato_id" integer,
-  "criterio_seleccion" varchar(250),
-  "plazo_ejecucion" varchar(250),
+  "criterio_seleccion" text,
+  "plazo_ejecucion" text,
   "registro_actual" boolean NOT NULL,
+  "anterior_id" integer,
   "activo" boolean NOT NULL DEFAULT (true),
   "fecha_creacion" timestamp NOT NULL DEFAULT (now()),
   "usuario_creacion_id" integer,
@@ -156,10 +158,10 @@ CREATE TABLE "cotizaciones"."solicitud_cotizacion_actividad_economica" (
   "usuario_modificacion_id" integer
 );
 
-CREATE TABLE "cotizaciones"."solicitud_cotizacion_especificacion_tecnica" (
+CREATE TABLE "cotizaciones"."rel_mst_solicitud_cotizacion_documento" (
   "id" serial PRIMARY KEY,
   "mst_solicitud_cotizacion_id" integer NOT NULL,
-  "enlace" uuid NOT NULL,
+  "documento_id" integer NOT NULL,
   "activo" boolean NOT NULL DEFAULT (true),
   "fecha_creacion" timestamp NOT NULL DEFAULT (now()),
   "usuario_creacion_id" integer,
@@ -246,6 +248,7 @@ CREATE TABLE "cotizaciones"."solicitud_cotizacion_observacion_proveedor_respuest
   "id" serial PRIMARY KEY,
   "observacion_id" integer NOT NULL,
   "texto" text NOT NULL,
+  "respuesta_a_id" integer NOT NULL,
   "activo" boolean NOT NULL DEFAULT (true),
   "fecha_creacion" timestamp NOT NULL DEFAULT (now()),
   "usuario_creacion_id" integer,
@@ -268,6 +271,42 @@ CREATE TABLE "cotizaciones"."rel_hist_mst_det_cotizacion" (
   "id" serial PRIMARY KEY,
   "maestro_id" integer NOT NULL,
   "detalle_id" integer NOT NULL,
+  "activo" boolean NOT NULL DEFAULT (true),
+  "fecha_creacion" timestamp NOT NULL DEFAULT (now()),
+  "usuario_creacion_id" integer,
+  "fecha_modificacion" timestamp,
+  "usuario_modificacion_id" integer
+);
+
+CREATE TABLE "cotizaciones"."documento" (
+  "id" serial PRIMARY KEY,
+  "tipo_documento_id" integer NOT NULL,
+  "enlace" text NOT NULL,
+  "activo" boolean NOT NULL DEFAULT (true),
+  "fecha_creacion" timestamp NOT NULL DEFAULT (now()),
+  "usuario_creacion_id" integer,
+  "fecha_modificacion" timestamp,
+  "usuario_modificacion_id" integer
+);
+
+CREATE TABLE "cotizaciones"."documento_requerido" (
+  "id" serial PRIMARY KEY,
+  "tipo_documento_id" integer NOT NULL,
+  "solicitud_cotizacion_id" integer NOT NULL,
+  "descripcion" text NOT NULL,
+  "obligatorio" boolean NOT NULL,
+  "activo" boolean NOT NULL DEFAULT (true),
+  "fecha_creacion" timestamp NOT NULL DEFAULT (now()),
+  "usuario_creacion_id" integer,
+  "fecha_modificacion" timestamp,
+  "usuario_modificacion_id" integer
+);
+
+CREATE TABLE "cotizaciones"."documento_cotizacion" (
+  "id" serial PRIMARY KEY,
+  "documento_requerido_id" integer NOT NULL,
+  "cotizacion_id" integer NOT NULL,
+  "documento_id" integer NOT NULL,
   "activo" boolean NOT NULL DEFAULT (true),
   "fecha_creacion" timestamp NOT NULL DEFAULT (now()),
   "usuario_creacion_id" integer,
@@ -327,6 +366,8 @@ CREATE INDEX "pk_hist_mst_cotizacion" ON "cotizaciones"."hist_mst_cotizacion" ("
 
 CREATE INDEX "idx_hist_mst_cotizacion_mst_cotizacion_id" ON "cotizaciones"."hist_mst_cotizacion" ("mst_cotizacion_id");
 
+CREATE INDEX "idx_hist_mst_cotizacion_anterior_id" ON "cotizaciones"."hist_mst_cotizacion" ("anterior_id");
+
 CREATE INDEX "idx_hist_mst_cotizacion_activo" ON "cotizaciones"."hist_mst_cotizacion" ("activo");
 
 CREATE INDEX "idx_hist_mst_cotizacion_fecha_creacion" ON "cotizaciones"."hist_mst_cotizacion" ("fecha_creacion");
@@ -352,6 +393,8 @@ CREATE INDEX "idx_hist_mst_solicitud_cotizacion_responsable_tercero_id" ON "coti
 CREATE INDEX "idx_hist_mst_solicitud_cotizacion_metodo_seleccion_id" ON "cotizaciones"."hist_mst_solicitud_cotizacion" ("metodo_seleccion_id");
 
 CREATE INDEX "idx_hist_mst_solicitud_cotizacion_tipo_contrato_id" ON "cotizaciones"."hist_mst_solicitud_cotizacion" ("tipo_contrato_id");
+
+CREATE INDEX "idx_hist_mst_solicitud_cotizacion_anterior_id" ON "cotizaciones"."hist_mst_solicitud_cotizacion" ("anterior_id");
 
 CREATE INDEX "idx_hist_mst_solicitud_cotizacion_activo" ON "cotizaciones"."hist_mst_solicitud_cotizacion" ("activo");
 
@@ -441,19 +484,21 @@ CREATE INDEX "idx_solicitud_cotizacion_actividad_economica_fecha_modificacion" O
 
 CREATE INDEX "idx_slctd_ctzcn_actvdd_ecnmc_usr_mdfccn_id" ON "cotizaciones"."solicitud_cotizacion_actividad_economica" ("usuario_modificacion_id");
 
-CREATE INDEX "pk_solicitud_cotizacion_especificacion_tecnica" ON "cotizaciones"."solicitud_cotizacion_especificacion_tecnica" ("id");
+CREATE INDEX "pk_rel_mst_solicitud_cotizacion_documento" ON "cotizaciones"."rel_mst_solicitud_cotizacion_documento" ("id");
 
-CREATE INDEX "idx_slctd_ctzcn_espcfccn_tcnc_mst_slctd_ctzcn_id" ON "cotizaciones"."solicitud_cotizacion_especificacion_tecnica" ("mst_solicitud_cotizacion_id");
+CREATE INDEX "idx_rl_mst_slctd_ctzcn_dcmnt_mst_slctd_ctzcn_id" ON "cotizaciones"."rel_mst_solicitud_cotizacion_documento" ("mst_solicitud_cotizacion_id");
 
-CREATE INDEX "idx_solicitud_cotizacion_especificacion_tecnica_activo" ON "cotizaciones"."solicitud_cotizacion_especificacion_tecnica" ("activo");
+CREATE INDEX "idx_rel_mst_solicitud_cotizacion_documento_documento_id" ON "cotizaciones"."rel_mst_solicitud_cotizacion_documento" ("documento_id");
 
-CREATE INDEX "idx_solicitud_cotizacion_especificacion_tecnica_fecha_creacion" ON "cotizaciones"."solicitud_cotizacion_especificacion_tecnica" ("fecha_creacion");
+CREATE INDEX "idx_rel_mst_solicitud_cotizacion_documento_activo" ON "cotizaciones"."rel_mst_solicitud_cotizacion_documento" ("activo");
 
-CREATE INDEX "idx_slctd_ctzcn_espcfccn_tcnc_usr_crcn_id" ON "cotizaciones"."solicitud_cotizacion_especificacion_tecnica" ("usuario_creacion_id");
+CREATE INDEX "idx_rel_mst_solicitud_cotizacion_documento_fecha_creacion" ON "cotizaciones"."rel_mst_solicitud_cotizacion_documento" ("fecha_creacion");
 
-CREATE INDEX "idx_slctd_ctzcn_espcfccn_tcnc_fch_mdfccn" ON "cotizaciones"."solicitud_cotizacion_especificacion_tecnica" ("fecha_modificacion");
+CREATE INDEX "idx_rel_mst_solicitud_cotizacion_documento_usuario_creacion_id" ON "cotizaciones"."rel_mst_solicitud_cotizacion_documento" ("usuario_creacion_id");
 
-CREATE INDEX "idx_slctd_ctzcn_espcfccn_tcnc_usr_mdfccn_id" ON "cotizaciones"."solicitud_cotizacion_especificacion_tecnica" ("usuario_modificacion_id");
+CREATE INDEX "idx_rel_mst_solicitud_cotizacion_documento_fecha_modificacion" ON "cotizaciones"."rel_mst_solicitud_cotizacion_documento" ("fecha_modificacion");
+
+CREATE INDEX "idx_rl_mst_slctd_ctzcn_dcmnt_usr_mdfccn_id" ON "cotizaciones"."rel_mst_solicitud_cotizacion_documento" ("usuario_modificacion_id");
 
 CREATE INDEX "pk_solicitud_cotizacion_nucleo_basico" ON "cotizaciones"."solicitud_cotizacion_nucleo_basico" ("id");
 
@@ -553,6 +598,8 @@ CREATE INDEX "pk_solicitud_cotizacion_observacion_proveedor_respuesta" ON "cotiz
 
 CREATE INDEX "idx_slctd_ctzcn_obsrvcn_prvdr_rspst_obsrvcn_id" ON "cotizaciones"."solicitud_cotizacion_observacion_proveedor_respuesta" ("observacion_id");
 
+CREATE INDEX "idx_slctd_ctzcn_obsrvcn_prvdr_rspst_rspst_a_id" ON "cotizaciones"."solicitud_cotizacion_observacion_proveedor_respuesta" ("respuesta_a_id");
+
 CREATE INDEX "idx_solicitud_cotizacion_observacion_proveedor_respuesta_activo" ON "cotizaciones"."solicitud_cotizacion_observacion_proveedor_respuesta" ("activo");
 
 CREATE INDEX "idx_slctd_ctzcn_obsrvcn_prvdr_rspst_fch_crcn" ON "cotizaciones"."solicitud_cotizacion_observacion_proveedor_respuesta" ("fecha_creacion");
@@ -595,6 +642,54 @@ CREATE INDEX "idx_rel_hist_mst_det_cotizacion_fecha_modificacion" ON "cotizacion
 
 CREATE INDEX "idx_rel_hist_mst_det_cotizacion_usuario_modificacion_id" ON "cotizaciones"."rel_hist_mst_det_cotizacion" ("usuario_modificacion_id");
 
+CREATE INDEX "pk_documento" ON "cotizaciones"."documento" ("id");
+
+CREATE INDEX "idx_documento_tipo_documento_id" ON "cotizaciones"."documento" ("tipo_documento_id");
+
+CREATE INDEX "idx_documento_activo" ON "cotizaciones"."documento" ("activo");
+
+CREATE INDEX "idx_documento_fecha_creacion" ON "cotizaciones"."documento" ("fecha_creacion");
+
+CREATE INDEX "idx_documento_usuario_creacion_id" ON "cotizaciones"."documento" ("usuario_creacion_id");
+
+CREATE INDEX "idx_documento_fecha_modificacion" ON "cotizaciones"."documento" ("fecha_modificacion");
+
+CREATE INDEX "idx_documento_usuario_modificacion_id" ON "cotizaciones"."documento" ("usuario_modificacion_id");
+
+CREATE INDEX "pk_documento_requerido" ON "cotizaciones"."documento_requerido" ("id");
+
+CREATE INDEX "idx_documento_requerido_tipo_documento_id" ON "cotizaciones"."documento_requerido" ("tipo_documento_id");
+
+CREATE INDEX "idx_documento_requerido_solicitud_cotizacion_id" ON "cotizaciones"."documento_requerido" ("solicitud_cotizacion_id");
+
+CREATE INDEX "idx_documento_requerido_activo" ON "cotizaciones"."documento_requerido" ("activo");
+
+CREATE INDEX "idx_documento_requerido_fecha_creacion" ON "cotizaciones"."documento_requerido" ("fecha_creacion");
+
+CREATE INDEX "idx_documento_requerido_usuario_creacion_id" ON "cotizaciones"."documento_requerido" ("usuario_creacion_id");
+
+CREATE INDEX "idx_documento_requerido_fecha_modificacion" ON "cotizaciones"."documento_requerido" ("fecha_modificacion");
+
+CREATE INDEX "idx_documento_requerido_usuario_modificacion_id" ON "cotizaciones"."documento_requerido" ("usuario_modificacion_id");
+
+CREATE INDEX "pk_documento_cotizacion" ON "cotizaciones"."documento_cotizacion" ("id");
+
+CREATE INDEX "idx_documento_cotizacion_documento_requerido_id" ON "cotizaciones"."documento_cotizacion" ("documento_requerido_id");
+
+CREATE INDEX "idx_documento_cotizacion_cotizacion_id" ON "cotizaciones"."documento_cotizacion" ("cotizacion_id");
+
+CREATE INDEX "idx_documento_cotizacion_documento_id" ON "cotizaciones"."documento_cotizacion" ("documento_id");
+
+CREATE INDEX "idx_documento_cotizacion_activo" ON "cotizaciones"."documento_cotizacion" ("activo");
+
+CREATE INDEX "idx_documento_cotizacion_fecha_creacion" ON "cotizaciones"."documento_cotizacion" ("fecha_creacion");
+
+CREATE INDEX "idx_documento_cotizacion_usuario_creacion_id" ON "cotizaciones"."documento_cotizacion" ("usuario_creacion_id");
+
+CREATE INDEX "idx_documento_cotizacion_fecha_modificacion" ON "cotizaciones"."documento_cotizacion" ("fecha_modificacion");
+
+CREATE INDEX "idx_documento_cotizacion_usuario_modificacion_id" ON "cotizaciones"."documento_cotizacion" ("usuario_modificacion_id");
+
 COMMENT ON COLUMN "cotizaciones"."forma_pago"."usuario_creacion_id" IS 'Posible referencia externa a Terceros CRUD';
 
 COMMENT ON COLUMN "cotizaciones"."forma_pago"."usuario_modificacion_id" IS 'Posible referencia externa a Terceros CRUD';
@@ -635,9 +730,9 @@ COMMENT ON COLUMN "cotizaciones"."solicitud_cotizacion_actividad_economica"."usu
 
 COMMENT ON COLUMN "cotizaciones"."solicitud_cotizacion_actividad_economica"."usuario_modificacion_id" IS 'Posible referencia externa a Terceros CRUD';
 
-COMMENT ON COLUMN "cotizaciones"."solicitud_cotizacion_especificacion_tecnica"."usuario_creacion_id" IS 'Posible referencia externa a Terceros CRUD';
+COMMENT ON COLUMN "cotizaciones"."rel_mst_solicitud_cotizacion_documento"."usuario_creacion_id" IS 'Posible referencia externa a Terceros CRUD';
 
-COMMENT ON COLUMN "cotizaciones"."solicitud_cotizacion_especificacion_tecnica"."usuario_modificacion_id" IS 'Posible referencia externa a Terceros CRUD';
+COMMENT ON COLUMN "cotizaciones"."rel_mst_solicitud_cotizacion_documento"."usuario_modificacion_id" IS 'Posible referencia externa a Terceros CRUD';
 
 COMMENT ON COLUMN "cotizaciones"."solicitud_cotizacion_nucleo_basico"."usuario_creacion_id" IS 'Posible referencia externa a Terceros CRUD';
 
@@ -675,6 +770,18 @@ COMMENT ON COLUMN "cotizaciones"."rel_hist_mst_det_cotizacion"."usuario_creacion
 
 COMMENT ON COLUMN "cotizaciones"."rel_hist_mst_det_cotizacion"."usuario_modificacion_id" IS 'Posible referencia externa a Terceros CRUD';
 
+COMMENT ON COLUMN "cotizaciones"."documento"."usuario_creacion_id" IS 'Posible referencia externa a Terceros CRUD';
+
+COMMENT ON COLUMN "cotizaciones"."documento"."usuario_modificacion_id" IS 'Posible referencia externa a Terceros CRUD';
+
+COMMENT ON COLUMN "cotizaciones"."documento_requerido"."usuario_creacion_id" IS 'Posible referencia externa a Terceros CRUD';
+
+COMMENT ON COLUMN "cotizaciones"."documento_requerido"."usuario_modificacion_id" IS 'Posible referencia externa a Terceros CRUD';
+
+COMMENT ON COLUMN "cotizaciones"."documento_cotizacion"."usuario_creacion_id" IS 'Posible referencia externa a Terceros CRUD';
+
+COMMENT ON COLUMN "cotizaciones"."documento_cotizacion"."usuario_modificacion_id" IS 'Posible referencia externa a Terceros CRUD';
+
 ALTER TABLE "cotizaciones"."forma_pago" ADD CONSTRAINT "fk_forma_pago_mst_solicitud_cotizacion" FOREIGN KEY ("mst_solicitud_cotizacion_id") REFERENCES "cotizaciones"."mst_solicitud_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "cotizaciones"."hist_det_solicitud_cotizacion" ADD CONSTRAINT "fk_hist_det_solicitud_cotizacion_mst_solicitud_cotizacion" FOREIGN KEY ("mst_solicitud_cotizacion_id") REFERENCES "cotizaciones"."mst_solicitud_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
@@ -695,7 +802,9 @@ ALTER TABLE "cotizaciones"."hist_mst_solicitud_cotizacion_estado_hist" ADD CONST
 
 ALTER TABLE "cotizaciones"."solicitud_cotizacion_actividad_economica" ADD CONSTRAINT "fk_slctd_ctzcn_actvdd_ecnmc_mst_slctd_ctzcn" FOREIGN KEY ("mst_solicitud_cotizacion_id") REFERENCES "cotizaciones"."mst_solicitud_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "cotizaciones"."solicitud_cotizacion_especificacion_tecnica" ADD CONSTRAINT "fk_slctd_ctzcn_espcfccn_tcnc_mst_slctd_ctzcn" FOREIGN KEY ("mst_solicitud_cotizacion_id") REFERENCES "cotizaciones"."mst_solicitud_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "cotizaciones"."rel_mst_solicitud_cotizacion_documento" ADD CONSTRAINT "fk_rl_mst_slctd_ctzcn_dcmnt_mst_slctd_ctzcn" FOREIGN KEY ("mst_solicitud_cotizacion_id") REFERENCES "cotizaciones"."mst_solicitud_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "cotizaciones"."rel_mst_solicitud_cotizacion_documento" ADD CONSTRAINT "fk_rel_mst_solicitud_cotizacion_documento_documento" FOREIGN KEY ("documento_id") REFERENCES "cotizaciones"."documento" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "cotizaciones"."solicitud_cotizacion_nucleo_basico" ADD CONSTRAINT "fk_solicitud_cotizacion_nucleo_basico_mst_solicitud_cotizacion" FOREIGN KEY ("mst_solicitud_cotizacion_id") REFERENCES "cotizaciones"."mst_solicitud_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -709,6 +818,8 @@ ALTER TABLE "cotizaciones"."cargue_masivo" ADD CONSTRAINT "fk_cargue_masivo_hist
 
 ALTER TABLE "cotizaciones"."solicitud_cotizacion_observacion_proveedor_respuesta" ADD CONSTRAINT "fk_slctd_ctzcn_obsrvcn_prvdr_rspst_slctd_ctzcn_obsrvcn_prvdr" FOREIGN KEY ("observacion_id") REFERENCES "cotizaciones"."solicitud_cotizacion_observacion_proveedor" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
+ALTER TABLE "cotizaciones"."solicitud_cotizacion_observacion_proveedor_respuesta" ADD CONSTRAINT "fk_slct_ctzc_obsr_prvd_rsps_slct_ctzc_obsr_prvd_rsps" FOREIGN KEY ("respuesta_a_id") REFERENCES "cotizaciones"."solicitud_cotizacion_observacion_proveedor_respuesta" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
 ALTER TABLE "cotizaciones"."rel_hist_mst_det_solicitud_cotizacion" ADD CONSTRAINT "fk_rl_hst_mst_dt_slctd_ctzcn_hst_mst_slctd_ctzcn" FOREIGN KEY ("maestro_id") REFERENCES "cotizaciones"."hist_mst_solicitud_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "cotizaciones"."rel_hist_mst_det_solicitud_cotizacion" ADD CONSTRAINT "fk_rl_hst_mst_dt_slctd_ctzcn_hst_dt_slctd_ctzcn" FOREIGN KEY ("detalle_id") REFERENCES "cotizaciones"."hist_det_solicitud_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
@@ -716,3 +827,15 @@ ALTER TABLE "cotizaciones"."rel_hist_mst_det_solicitud_cotizacion" ADD CONSTRAIN
 ALTER TABLE "cotizaciones"."rel_hist_mst_det_cotizacion" ADD CONSTRAINT "fk_rel_hist_mst_det_cotizacion_hist_mst_cotizacion" FOREIGN KEY ("maestro_id") REFERENCES "cotizaciones"."hist_mst_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "cotizaciones"."rel_hist_mst_det_cotizacion" ADD CONSTRAINT "fk_rel_hist_mst_det_cotizacion_hist_det_cotizacion" FOREIGN KEY ("detalle_id") REFERENCES "cotizaciones"."hist_det_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "cotizaciones"."hist_mst_solicitud_cotizacion" ADD CONSTRAINT "fk_hist_mst_solicitud_cotizacion_hist_mst_solicitud_cotizacion" FOREIGN KEY ("anterior_id") REFERENCES "cotizaciones"."hist_mst_solicitud_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "cotizaciones"."hist_mst_cotizacion" ADD CONSTRAINT "fk_hist_mst_cotizacion_hist_mst_cotizacion" FOREIGN KEY ("anterior_id") REFERENCES "cotizaciones"."hist_mst_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "cotizaciones"."documento_requerido" ADD CONSTRAINT "fk_documento_requerido_mst_solicitud_cotizacion" FOREIGN KEY ("solicitud_cotizacion_id") REFERENCES "cotizaciones"."mst_solicitud_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "cotizaciones"."documento_cotizacion" ADD CONSTRAINT "fk_documento_cotizacion_documento_requerido" FOREIGN KEY ("documento_requerido_id") REFERENCES "cotizaciones"."documento_requerido" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "cotizaciones"."documento_cotizacion" ADD CONSTRAINT "fk_documento_cotizacion_mst_cotizacion" FOREIGN KEY ("cotizacion_id") REFERENCES "cotizaciones"."mst_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "cotizaciones"."documento_cotizacion" ADD CONSTRAINT "fk_documento_cotizacion_documento" FOREIGN KEY ("documento_id") REFERENCES "cotizaciones"."documento" ("id") DEFERRABLE INITIALLY IMMEDIATE;
