@@ -1,6 +1,6 @@
 # Punto de entrada: documentación de la issue #83
 
-Este archivo describe cómo retomar la issue #83 en una sesión nueva. No describe el estado del trabajo. La carpeta `docs/issue-83` cambia con frecuencia, así que el estado se obtiene de los documentos actuales y de lo que confirme el usuario.
+Este archivo describe cómo retomar la issue #83 en una sesión nueva. No describe el estado del trabajo. La carpeta `docs/integracion-mid` cambia con frecuencia, así que el estado se obtiene de los documentos actuales y de lo que confirme el usuario.
 
 ## 1. Regla principal
 
@@ -8,7 +8,7 @@ Antes de actuar, ubicar la versión vigente de la información. No tomar como ve
 
 ## 2. Descubrir documentos
 
-1. Listar los documentos de la carpeta `docs/issue-83`, con `glob` sobre `**/*.md` y `**/*.dbml`. Excluir `esquemas/`, salvo `esquemas/agora_cotizaciones.dbml`, que es el único esquema usado en esta issue.
+1. Listar los documentos de la carpeta `docs/integracion-mid`, con `glob` sobre `**/*.md` y `**/*.dbml`. Excluir `esquemas/`, salvo `esquemas/agora_cotizaciones.dbml`, que es el único esquema usado en esta issue.
 2. Comparar el resultado con la sección 4 de este archivo.
 3. Si hay documentos nuevos, leerlos y preguntar al usuario si deben incorporarse al registro y en qué lugar del orden de lectura. Si hay documentos que ya no existen, preguntar si se eliminan del registro.
 4. Al terminar, actualizar la sección 4 con la fecha de la revisión.
@@ -26,7 +26,7 @@ Verificar lo siguiente y reportar al usuario lo que no coincida con lo esperado:
 
 ## 4. Registro de documentos conocidos
 
-Lista de la última revisión (3 de diciembre de 2026). Verificar contra el resultado de `glob` en cada sesión.
+Lista de la última revisión (4 de diciembre de 2026). Verificar contra el resultado de `glob` en cada sesión.
 
 | Documento | Propósito |
 |---|---|
@@ -41,6 +41,7 @@ Lista de la última revisión (3 de diciembre de 2026). Verificar contra el resu
 | `historia_1/spec_study.md` | Estudio de especificaciones de `agora_mid` y comportamiento del CRUD (sección 9) |
 | `registro-proveedores/avances-y-lecciones.md` | Patrones del registro de proveedores usados como referencia |
 | `esquemas/agora_cotizaciones.dbml` | Modelo del CRUD de cotizaciones |
+| `plans/` | Planes que se van a ejecutar. Cada plan tiene su carpeta; no se listan en este registro |
 
 ## 5. Reglas que aplican siempre
 
