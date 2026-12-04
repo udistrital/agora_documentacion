@@ -808,7 +808,7 @@ Table cotizaciones.solicitud_cotizacion_observacion_proveedor_respuesta {
   ~id
   observacion_id integer [not null]
   texto text [not null]
-  respuesta_a_id integer [not null]
+  respuesta_a_id integer
   ~campos_auditoria
 
   indexes {

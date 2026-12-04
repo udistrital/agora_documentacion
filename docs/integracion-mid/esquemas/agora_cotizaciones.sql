@@ -248,7 +248,7 @@ CREATE TABLE "cotizaciones"."solicitud_cotizacion_observacion_proveedor_respuest
   "id" serial PRIMARY KEY,
   "observacion_id" integer NOT NULL,
   "texto" text NOT NULL,
-  "respuesta_a_id" integer NOT NULL,
+  "respuesta_a_id" integer,
   "activo" boolean NOT NULL DEFAULT (true),
   "fecha_creacion" timestamp NOT NULL DEFAULT (now()),
   "usuario_creacion_id" integer,
