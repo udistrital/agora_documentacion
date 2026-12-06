@@ -1,10 +1,10 @@
 # AGORA: Estado de Despliegues, CI, PRs y Alertas de Seguridad
-> *Estado generado automáticamente:* `2026-11-29 12:26:46 UTC`
+> *Estado generado automáticamente:* `2026-12-06 20:32:47 UTC`
 
 ---
 ## [agora_mid](https://github.com/udistrital/agora_mid)
 - **Alertas de Seguridad (Dependabot):** ✅ Sin alertas abiertas
-- **Estado de Pull Requests:** ✅ Sin PRs pendientes
+- **Estado de Pull Requests:** ⚠️ **1 PR(s) pendiente(s)** (1 en `develop`)
 
 ### Estado CI
 
@@ -14,15 +14,16 @@
 
 ### Pull Requests Pendientes por Resolver (Abiertos)
 
-✅ *Sin PRs pendientes por resolver en este repositorio.*
-
+| PR | Rama Origen | Rama Destino | Creado (UTC) | Autor |
+|---|---|---|---|---|
+| [#8 - Feature/issue 87 token cifrado autenticacion](https://github.com/udistrital/agora_mid/pull/8) | `feature/issue-87-token-cifrado-autenticacion` | `develop` | 2026-12-03 12:04:39 UTC | @miguelmateusp |
 
 
 ### Último Despliegue por Rama
 
 | Rama Destino | Fecha Merge (UTC) | Último PR Resuelto | Autor |
 |---|---|---|---|
-| `develop` | 2026-11-18 12:10:40 UTC | [#5 - feature: 65 integracion crud](https://github.com/udistrital/agora_mid/pull/5) | @MrPocketMonsters |
+| `develop` | 2026-12-06 17:52:25 UTC | [#7 - feat: implementar endpoints de registro y actualización de proveedores en el MID](https://github.com/udistrital/agora_mid/pull/7) | @RANDRESS23 |
 
 ---
 
@@ -77,7 +78,7 @@
 
 ## [cotizaciones_crud](https://github.com/udistrital/cotizaciones_crud)
 - **Alertas de Seguridad (Dependabot):** ✅ Sin alertas abiertas
-- **Estado de Pull Requests:** ⚠️ **1 PR(s) pendiente(s)** (1 en `develop`)
+- **Estado de Pull Requests:** ✅ Sin PRs pendientes
 
 ### Estado CI
 
@@ -87,22 +88,21 @@
 
 ### Pull Requests Pendientes por Resolver (Abiertos)
 
-| PR | Rama Origen | Rama Destino | Creado (UTC) | Autor |
-|---|---|---|---|---|
-| [#4 - feat: 78 nuevo modelo](https://github.com/udistrital/cotizaciones_crud/pull/4) | `feature/78-nuevo-modelo` | `develop` | 2026-11-28 23:54:34 UTC | @icheld123 |
+✅ *Sin PRs pendientes por resolver en este repositorio.*
+
 
 
 ### Último Despliegue por Rama
 
 | Rama Destino | Fecha Merge (UTC) | Último PR Resuelto | Autor |
 |---|---|---|---|
-| `develop` | 2026-11-01 20:25:12 UTC | [#3 - feat: 48 pruebas integracion](https://github.com/udistrital/cotizaciones_crud/pull/3) | @icheld123 |
+| `develop` | 2026-12-06 17:57:35 UTC | [#5 - feat: 90 ajustes paginacion y filtros](https://github.com/udistrital/cotizaciones_crud/pull/5) | @MrPocketMonsters |
 
 ---
 
 ## [gestion_personas_crud](https://github.com/udistrital/gestion_personas_crud)
 - **Alertas de Seguridad (Dependabot):** ✅ Sin alertas abiertas
-- **Estado de Pull Requests:** ✅ Sin PRs pendientes
+- **Estado de Pull Requests:** ⚠️ **1 PR(s) pendiente(s)** (1 en `develop`)
 
 ### Estado CI
 
@@ -112,8 +112,9 @@
 
 ### Pull Requests Pendientes por Resolver (Abiertos)
 
-✅ *Sin PRs pendientes por resolver en este repositorio.*
-
+| PR | Rama Origen | Rama Destino | Creado (UTC) | Autor |
+|---|---|---|---|---|
+| [#11 - feature: 81 Integración completa de validaciones, persistencia y pruebas en las entidades de proveedores](https://github.com/udistrital/gestion_proveedores_crud/pull/11) | `feature/81-integracion-validaciones` | `develop` | 2026-11-29 14:25:41 UTC | @MrPocketMonsters |
 
 
 ### Último Despliegue por Rama
