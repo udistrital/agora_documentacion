@@ -103,14 +103,25 @@ Detalle en `historia_1/spec_study.md`, sección 9.
 - El `PUT` del CRUD de cotizaciones reemplaza el registro completo. Un campo opcional omitido queda en `NULL`. El MID debe leer, fusionar y enviar el objeto completo.
 - El CRUD no tiene `PATCH`.
 - El filtro del listado admite texto parcial con `__icontains`, `__contains` y `__startswith`. Sin operador, el filtro es exacto.
-- Un campo de filtro inexistente devuelve `500`. El MID debe validar los campos antes de llamar al CRUD.
+- Desde el 4 de diciembre (cambio pendiente de despliegue), `__in`, `__contains` e `__icontains` aceptan varios valores separados por `|`. `\|` es un `|` literal. Las condiciones de distintas claves se combinan con AND.
+- Un campo de filtro inexistente devuelve `400` en JSON desde el 4 de diciembre. Antes devolvía `500` con HTML. El CRUD valida el campo antes de consultar la base.
 - Proveedores ya usa el patrón de copiar el registro leído con `clonarPayload` antes del `PUT`.
+
+### Cambios del CRUD de cotizaciones (4 y 5 de diciembre)
+
+- Se alinearon modelos, controladores, rutas y pruebas con `agora_cotizaciones.sql` (23 tablas). Detalle en `commentarios/comment_05-12-2026.md`.
+- `UsuarioCreacionId` y `UsuarioModificacionId` son opcionales. El PUT no cambia `UsuarioCreacionId` cuando ya tiene valor, y conserva `Activo` y `UsuarioModificacionId` si el cuerpo no los envía.
+- La paginación inválida responde 400. `limit=0` significa sin límite.
+- Los filtros validan el campo y responden 400 si no existe. `Id__in`, `__contains` e `__icontains` aceptan varios valores separados por `|`.
+- Verificación en vivo registrada en `commentarios/verificacion/verificacion_04-12-2026.md`, sección 7.
+- Queda abierta la decisión sobre el endpoint especializado `por-tipo` para el filtro de bien o servicio.
+- Los cambios no están desplegados ni confirmados por completo. Ver `plans/issue-90/correcciones-crud-cotizaciones/tasks.md`.
 
 ### Exploración del listado de solicitudes (3 de diciembre)
 
 - Contrato de listado en `historia_1/payloads.md`, §4.3: rutas por solicitante y encargado, parámetros, reglas, respuesta y decisiones tomadas.
 - Dos bloqueantes, pendientes de revisión con el equipo:
-  - **Búsqueda libre.** El CRUD no tiene OR, y `__in` acepta un solo valor (`Titulo__icontains:verif|hola` devuelve 0).
+  - **Búsqueda libre.** El CRUD no tiene OR, y `__in` acepta un solo valor (`Titulo__icontains:verif|hola` devuelve 0). *Actualización del 4 de diciembre:* `|` ya es OR dentro de un mismo campo; el OR entre campos distintos sigue sin existir.
   - **Filtro por bien o servicio.** El tipo vive en el detalle (`tipo_bien_servicio_id`), y el maestro no lo tiene.
 - Decisiones tomadas: rutas B (`/v1/solicitudes-cotizacion/solicitante|encargado/:terceroId`), sin verificación de identidad por ahora, `plan_accion` como texto en el contrato, y `TerceroId` obligatorio en POST y PUT.
 
@@ -120,7 +131,7 @@ Detalle en `historia_1/spec_study.md`, sección 9.
 - Pruebas: 165 pruebas de `services` pasan con `go test ./services/...`, `go vet` y `go build ./...` pasan, y `openspec validate --strict` pasa.
 - Verificación en vivo contra el CRUD en `localhost:8085` y la base `cotizaciones_db`. Detalle en `commentarios/verificacion/verificacion_03-12-2026.md`.
 - Se corrigió una fuga de filtros en el log de transporte (`registrarLogs` en `http_utils.go`). Como la utilidad es compartida, la corrección aplica también a terceros y proveedores.
-- El `PUT` acepta cambiar `UsuarioCreacionId` (de 7 a 99 en la prueba). La capa de negocio debe conservarlo.
+- El `PUT` acepta cambiar `UsuarioCreacionId` (de 7 a 99 en la prueba). La capa de negocio debe conservarlo. *Actualización del 4 de diciembre:* si el registro ya tiene `UsuarioCreacionId`, el PUT lo ignora y responde 200 (verificado en `commentarios/verificacion/verificacion_04-12-2026.md`, sección 7).
 - Limitación: la verificación de parámetros (`localhost:8083`) usó servidores `httptest`, porque el CRUD de parámetros no estaba levantado.
 
 ### Cliente del CRUD y parámetros (2 de diciembre)
@@ -222,7 +233,7 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 
 - **Terceros:** el MID no escribe en `terceros`. El responsable y el ordenador deben existir antes de la llamada.
 - **Campos de cadena vacía:** `""` reemplaza el valor existente. El MF envía solo los campos modificados o el borrador completo.
-- **Auditoría:** `UsuarioCreacionId` es nullable y mutable. La documentación que dice lo contrario está desactualizada.
+- **Auditoría:** `UsuarioCreacionId` es nullable. Desde el 4 de diciembre, el PUT lo asigna solo cuando el registro no tiene valor; con valor, lo ignora. La documentación que dice que es obligatorio está desactualizada.
 - **Respuesta del PUT:** igual que el POST, devuelve el objeto enriquecido.
 - **`forma_pago`:** al final, los porcentajes suman 100 %. Sigue abierto si el plan se registra completo al inicio o si los pagos se registran conforme se hacen.
 - **Reintentos:** ninguna especificación de `agora_mid` define reintentos automáticos. Ver `historia_1/spec_study.md`.

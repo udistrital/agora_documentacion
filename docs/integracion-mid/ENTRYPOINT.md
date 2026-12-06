@@ -26,7 +26,7 @@ Verificar lo siguiente y reportar al usuario lo que no coincida con lo esperado:
 
 ## 4. Registro de documentos conocidos
 
-Lista de la última revisión (4 de diciembre de 2026). Verificar contra el resultado de `glob` en cada sesión.
+Lista de la última revisión (5 de diciembre de 2026). El registro incluye `plans/` y los comentarios `comment_*.md` por fecha. Verificar contra el resultado de `glob` en cada sesión.
 
 | Documento | Propósito |
 |---|---|

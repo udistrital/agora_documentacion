@@ -124,6 +124,8 @@ Además:
 - `Titulo__icontains:verif|hola` devuelve `Total: 0`, aunque existe un título con "verif".
 - `Id__in:1|2` devuelve 404, y `Id__in:1,2` devuelve 400, porque la coma separa condiciones.
 - `Id__in` acepta un solo valor.
+
+*Actualización del 4 de diciembre (cambio pendiente de despliegue):* `Id__in:1|2` devuelve los dos Ids y `Titulo__icontains:verif|hola` devuelve los registros que contienen cualquiera de los dos textos. Un `|` literal se escribe `\|`. El OR entre campos distintos (búsqueda libre sobre número, palabra clave y título) sigue sin existir en el CRUD.
 - Las condiciones separadas por coma se combinan con AND.
 
 Opciones: (a) tres consultas, una por campo, y unión en el MID, con paginación inexacta; (b) buscar solo por título en la primera iteración; (c) un campo de texto combinado en el CRUD, que es un cambio de CRUD. Recomendación preliminar: (b).
@@ -186,7 +188,7 @@ Cada duda indica su estado y el comentario que la acompaña.
 
 7. **Captura de CIIU y SNIES.** Sí entra en el alcance. Ver la sección 4.1, E.
 
-8. **Usuario creador (fuente de la identidad).** Confirmado el 1 de diciembre: `UsuarioCreacionId` es nullable y mutable. Las pruebas de integración del CRUD (`mst_solicitud_cotizacion.go` y `TestMstSolicitudCotizacionUsuarioCreacionIdOpcionalOmitido`) y el último comentario de #78 lo confirman. La documentación de #78 que lo describe como obligatorio en el POST está desactualizada.
+8. **Usuario creador (fuente de la identidad).** Confirmado el 1 de diciembre: `UsuarioCreacionId` es nullable y mutable. *Actualización del 4 de diciembre:* por PUT solo se asigna cuando el registro no tiene valor. Las pruebas de integración del CRUD (`mst_solicitud_cotizacion.go` y `TestMstSolicitudCotizacionUsuarioCreacionIdOpcionalOmitido`) y el último comentario de #78 lo confirman. La documentación de #78 que lo describe como obligatorio en el POST está desactualizada.
    > **Resuelta (2 de diciembre):** el MF incluye el `terceroId` en el cuerpo de la petición, igual que en proveedores (`agora_mid:services/caracterizacion_natural.go` escribe la auditoría en el payload: `UsuarioCreacionId` y `UsuarioModificacionId` en el alta, solo `UsuarioModificacionId` en la actualización, con `aplicarAuditoriaAlta`/`aplicarUsuarioModificacion`). El MID no toma la identidad de sesión ni de token: usa el `terceroId` recibido como actor de auditoría. Este `terceroId` no identifica la solicitud ni aporta clave natural al borrador; la visibilidad de las consultas por rol es la duda 9, aparte.
 
 9. **Visibilidad del listado.**

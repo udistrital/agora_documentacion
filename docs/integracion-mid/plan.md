@@ -170,7 +170,7 @@ Para el MF no existe OpenSpec. Se usan las tareas de la historia y la matriz de 
 | Ruta de #78 | Sin PR integrado, el contrato puede cambiar. | Esperar integración o fijar el commit de referencia. |
 | Subsanaciones y estudios | Sin persistencia. | Historia 9. |
 | Nager.Date | Dependencia pública que el MF llama directo. | Se queda en el MF (decisión del 1 de diciembre). El MID no consulta festivos. |
-| Búsqueda libre del listado (bloqueante) | El CRUD no tiene OR. `__in` acepta un solo valor; verificado el 3 de diciembre. | Revisar con el equipo: consultas por campo en el MID, búsqueda solo por título o campo combinado en el CRUD. Ver `historia_1/payloads.md`, §4.3. |
+| Búsqueda libre del listado (bloqueante) | El CRUD no tiene OR entre campos. Verificado el 3 de diciembre: `__in` aceptaba un solo valor. Desde el 4 de diciembre (cambio pendiente), `|` es OR dentro de un mismo campo. | Revisar con el equipo: consultas por campo en el MID, búsqueda solo por título o campo combinado en el CRUD. Ver `historia_1/payloads.md`, §4.3. |
 | Filtro de bien o servicio del listado (bloqueante) | `tipo_bien_servicio_id` vive en el detalle. El maestro no tiene tipo ni se puede unir con el detalle en una consulta. | Revisar con el equipo: regla de derivación (BIEN, SERVICIO, MIXTO) y si el CRUD agrega un campo `tipo` o un endpoint especial. Ver `historia_1/payloads.md`, §4.3. |
 
 ## 9. Referencias

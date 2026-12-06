@@ -134,7 +134,7 @@ documentos que exige una solicitud; no almacena archivos ni UUID.
    quitó el vínculo directo de `notificacion` a la solicitud para permitir
    notificaciones de otras entidades. Acordar cómo se correlacionarán las
    notificaciones de invitación, oferta, decisión y resultado.
-4. **Auditoría: resuelta (2 de diciembre).** `UsuarioCreacionId` es nullable y mutable. La identidad del usuario está en la raíz de la solicitud como `TerceroId`; el MF la incluye en el cuerpo y el MID la usa como actor de auditoría. La documentación de #78 que describe `UsuarioCreacionId` como obligatorio en el POST está desactualizada.
+4. **Auditoría: resuelta (2 de diciembre).** `UsuarioCreacionId` es nullable. Desde el 4 de diciembre, el PUT lo asigna solo cuando el registro no tiene valor. La identidad del usuario está en la raíz de la solicitud como `TerceroId`; el MF la incluye en el cuerpo y el MID la usa como actor de auditoría. La documentación de #78 que describe `UsuarioCreacionId` como obligatorio en el POST está desactualizada.
 5. **Histórico/versionado: resuelto (2 de diciembre), con cambios de CRUD acordados.** Todos los campos de `hist_mst_solicitud_cotizacion` pasan a nullable, excepto `estado`, que sigue `NOT NULL` y la creación inicia en Borrador (cambio de CRUD acordado, pendiente). Una versión se modifica con `PUT` hasta que cambie de estado; el id de la versión viaja en el cuerpo. El histórico `mst` tendrá un campo autorreferencial a la versión sobre la que se escribe (cambio de CRUD acordado, pendiente). `hist_det_solicitud_cotizacion` no se origina antes que `hist_mst_solicitud_cotizacion`: el MID garantiza el maestro antes de postear los detalles.
 
 Las rutas de `swagger/swagger.yml` son CRUD genéricos por recurso
@@ -148,4 +148,13 @@ Resumen de las pruebas contra el CRUD local. El detalle y los casos están en `h
 - `PUT` reemplaza el registro completo. Un campo opcional omitido queda en `NULL`.
 - No existe `PATCH`.
 - `GET` del listado: filtro exacto con `query=Campo:valor`; texto parcial con `Campo__icontains:valor`; `sortby`, `order`, `limit`, `offset` y `Total`.
-- Campo de filtro inexistente: `500`. Id inexistente en `GET`: `404`. Cuerpo inválido: `400`.
+- Campo de filtro inexistente: `500` (2 de diciembre). Id inexistente en `GET`: `404`. Cuerpo inválido: `400`.
+
+*Actualización del 4 de diciembre (cambio pendiente de despliegue):*
+
+- Campo de filtro inexistente: `400` en JSON.
+- `Id__in:1|2` y `Campo__icontains:a|b` aceptan varios valores; `\|` es un `|` literal.
+- `limit` no entero o negativo, y `offset` negativo, responden `400`. `limit=0` significa sin límite.
+- `UsuarioCreacionId` no cambia por PUT cuando ya tiene valor.
+
+Detalle en `commentarios/verificacion/verificacion_04-12-2026.md`, sección 7.
