@@ -117,6 +117,13 @@ Detalle en `historia_1/spec_study.md`, sección 9.
 - Queda abierta la decisión sobre el endpoint especializado `por-tipo` para el filtro de bien o servicio.
 - Los cambios no están desplegados ni confirmados por completo. Ver `plans/issue-90/correcciones-crud-cotizaciones/tasks.md`.
 
+### Cambios del CRUD de personas (7 de diciembre)
+
+- Los comportamientos corregidos en cotizaciones se aplicaron también a `gestion_personas_crud` (esquema `proveedores`, 12 tablas), con los scripts `corregir_auditoria`, `corregir_paginacion` y `corregir_filtros`. Plan ejecutado: `plans/issue-90/traer-auditoria-paginacion-filtros-personas/`.
+- Verificación en vivo, sin pasar por `agora_mid`: `commentarios/verificacion/verificacion_07-12-2026.md`. Las pruebas de integración pasan con 233 casos.
+- Los cambios de código siguen sin commitear en `gestion_personas_crud`, rama `feature/issue-90/sync-cotizaciones`. Falta la confirmación del usuario para cada commit.
+- En personas, el PUT también conserva `UsuarioCreacionId` cuando ya tiene valor, y responde 200 sin cambiarlo.
+
 ### Exploración del listado de solicitudes (3 de diciembre)
 
 - Contrato de listado en `historia_1/payloads.md`, §4.3: rutas por solicitante y encargado, parámetros, reglas, respuesta y decisiones tomadas.
