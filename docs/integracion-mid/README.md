@@ -1,0 +1,269 @@
+# Cotizaciones MID: plan de conocimiento
+
+Fecha de corte de la revisión: **30 de noviembre de 2026**.
+
+El objetivo de este documento es preparar el inventario y los contratos de los
+nuevos endpoints de Cotizaciones. Se revisaron las issues y sus comentarios
+recientes; los comentarios de implementación y las fuentes de código se
+consideran evidencia más fuerte que el estado de una casilla o de la issue.
+
+**Destino de trabajo:** el MID objetivo es el repositorio
+[`agora_mid`](https://github.com/udistrital/agora_mid). Toda la lógica de Cotizaciones vive en ese repositorio
+(decisión posterior a #49 y a `cotizaciones_mid`). La [issue #83](https://github.com/udistrital/agora_documentacion/issues/83)
+todavía dice que debe confirmarse el repositorio y debe actualizarse para
+reflejar esta decisión.
+
+**Convención de referencias.** Las rutas de código se escriben como `repositorio:ruta`.
+El repositorio es `https://github.com/udistrital/<repositorio>` y la ruta es relativa a su raíz.
+Por ejemplo, `agora_mid:openspec/specs/registro-proveedor-natural/spec.md`. Cuando la rama importa,
+se indica junto a la referencia. Este documento no usa rutas del disco local.
+
+## Resumen ejecutivo para quien retome el trabajo
+
+El cliente ya tiene la mayor parte de los recorridos de Cotizaciones, pero los
+comentarios de entrega dicen que operan con servicios/datos simulados. El
+trabajo del MID es convertir esos recorridos en operaciones de negocio que
+orquesten el CRUD y las dependencias externas; no consiste en crear un endpoint
+por cada pantalla.
+
+La primera fase documentada en [#49](https://github.com/udistrital/agora_documentacion/issues/49)
+se centra en crear/actualizar borradores, leer/listar solicitudes, sugerir
+proveedores y publicar/enviar invitaciones. Es una issue antigua: sigue abierta por un
+error administrativo y su cuerpo menciona `cotizaciones_mid`, que ya no es el destino.
+Sus comentarios más tardíos no
+demuestran que el flujo E2E de Cotizaciones esté terminado: el
+[comentario #6563657020](https://github.com/udistrital/agora_documentacion/issues/49#issuecomment-6563657020)
+deja esa integración para otro sprint. La [#83](https://github.com/udistrital/agora_documentacion/issues/83)
+es el siguiente alcance de orquestación, pero su inventario todavía debe
+aprobarse.
+
+El modelo físico revisado tiene 20 tablas de Cotizaciones, 122 campos y 21
+referencias. Cubre solicitud/versiones, ítems, invitaciones, ofertas,
+observaciones, decisiones y validación. No se encontraron tablas dedicadas a
+estudios de mercado, subsanaciones o modificaciones completas. Antes de
+planear esos endpoints, debe decidirse con el equipo si quedan fuera, se
+representan en otro servicio o requieren ampliar el CRUD.
+
+### Situación de las issues de interfaz
+
+| Issue | Estado de GitHub | Evidencia útil en comentarios |
+|---|---|---|
+| [#33](https://github.com/udistrital/agora_documentacion/issues/33) | Cerrada | Mockups para S/P/O y propuesta de estructura. |
+| [#44](https://github.com/udistrital/agora_documentacion/issues/44) | Cerrada | Primer flujo solicitante; capa mock reemplazable. |
+| [#51](https://github.com/udistrital/agora_documentacion/issues/51) | Abierta | [Comentario de cierre](https://github.com/udistrital/agora_documentacion/issues/51#issuecomment-6512465917) reporta S-04–S-06, S-08, P-01–P-04 con datos mock. |
+| [#56](https://github.com/udistrital/agora_documentacion/issues/56) | Abierta | [Comentario de cierre](https://github.com/udistrital/agora_documentacion/issues/56#issuecomment-6687630314) reporta S-07/S-09/S-10, todavía con datos simulados. |
+| [#62](https://github.com/udistrital/agora_documentacion/issues/62) | Cerrada | [Entrega](https://github.com/udistrital/agora_documentacion/issues/62#issuecomment-6842688240) cubre S-11–S-13 y P-05–P-08; comentario indica integración de cambios. |
+| [#74](https://github.com/udistrital/agora_documentacion/issues/74) | Cerrada | [Cierre](https://github.com/udistrital/agora_documentacion/issues/74#issuecomment-6997133307) reporta O-01–O-04 con mocks y deja pendiente reemplazarlos por servicios reales. |
+
+Estos estados son contexto, no verificación de contratos. Para detalles por
+pantalla y los criterios que todavía requieren definición, consultar el plan
+de endpoints.
+
+### Estado de integración en el MF de Cotizaciones
+
+- [`SolicitudesService`](https://github.com/udistrital/gestion_proveedores_cotizaciones_mf) (`gestion_proveedores_cotizaciones_mf:src/app/modules/cotizaciones/services/solicitudes.service.ts`)
+  es una abstracción cuya documentación dice que el módulo está enlazado a una
+  implementación simulada y que se reemplazaría por `SolicitudesServiceHttp`
+  cuando exista el backend.
+- Las llamadas HTTP de Cotizaciones encontradas en el MF consultan
+  dependencias de OIKOS
+  (`gestion_proveedores_cotizaciones_mf:src/app/modules/cotizaciones/services/dependencias.service.ts`)
+  y festivos de la API pública Nager.Date
+  (`gestion_proveedores_cotizaciones_mf:src/app/modules/cotizaciones/services/calendario.service.ts`).
+  No se encontró una llamada a un endpoint de negocio del MID de Cotizaciones.
+- Además, el cruce de SICAPITAL en `sicapital.service.ts` es simulado y no hace llamadas HTTP.
+  Decisión del 1 de diciembre: lo lee el MF y entrega los datos al MID. Ver
+  [historia 1](historia_1/payloads.md).
+- El último comentario de [#50](https://github.com/udistrital/agora_documentacion/issues/50#issuecomment-6593817423)
+  reporta consumo de Parámetros y Terceros en el PR
+  [`gestion_personas_mf#24`](https://github.com/udistrital/gestion_personas_mf/pull/24),
+  ya mezclado. Ese repositorio se fusionó en `gestion_proveedores_cotizaciones_mf`.
+  El cableado con el MID de Cotizaciones sigue pendiente según el mismo comentario.
+
+### Decisiones que el siguiente agente debe preservar
+
+- Los formularios describen requisitos de negocio; no equivalen a rutas HTTP.
+- La capa del cliente fue diseñada para ser intercambiable entre mocks y
+  servicios reales. El MID debe concentrar composición, validación y cambios
+  de estado.
+- El CRUD expone recursos genéricos; la API MID debe presentar operaciones de
+  negocio y no obligar al cliente a escribir tablas una por una.
+- El snapshot histórico es central para conservar versiones de solicitudes y
+  ofertas; no actualizar filas históricas como si fueran borradores vigentes.
+- Subsanaciones, estudios de mercado y modificaciones completas no tienen
+  tablas dedicadas en el DBML revisado: resolver la persistencia antes de
+  incluirlas en un contrato.
+- Los reportes E2E de proveedores son un patrón, no prueba de que los flujos
+  E2E de Cotizaciones estén implementados.
+
+## Hallazgos verificados (2 de diciembre)
+
+Detalle en `historia_1/spec_study.md`, sección 9.
+
+- El `PUT` del CRUD de cotizaciones reemplaza el registro completo. Un campo opcional omitido queda en `NULL`. El MID debe leer, fusionar y enviar el objeto completo.
+- El CRUD no tiene `PATCH`.
+- El filtro del listado admite texto parcial con `__icontains`, `__contains` y `__startswith`. Sin operador, el filtro es exacto.
+- Un campo de filtro inexistente devuelve `500`. El MID debe validar los campos antes de llamar al CRUD.
+- Proveedores ya usa el patrón de copiar el registro leído con `clonarPayload` antes del `PUT`.
+
+### Exploración del listado de solicitudes (3 de diciembre)
+
+- Contrato de listado en `historia_1/payloads.md`, §4.3: rutas por solicitante y encargado, parámetros, reglas, respuesta y decisiones tomadas.
+- Dos bloqueantes, pendientes de revisión con el equipo:
+  - **Búsqueda libre.** El CRUD no tiene OR, y `__in` acepta un solo valor (`Titulo__icontains:verif|hola` devuelve 0).
+  - **Filtro por bien o servicio.** El tipo vive en el detalle (`tipo_bien_servicio_id`), y el maestro no lo tiene.
+- Decisiones tomadas: rutas B (`/v1/solicitudes-cotizacion/solicitante|encargado/:terceroId`), sin verificación de identidad por ahora, `plan_accion` como texto en el contrato, y `TerceroId` obligatorio en POST y PUT.
+
+### Cliente de cotizaciones en el MID (3 de diciembre)
+
+- Implementado en `agora_mid:services/cotizaciones.go`: `GetAllCotizaciones`, `GetOneCotizaciones`, `PostCotizaciones` y `PutCotizaciones`. Host `CotizacionesCrudHost`, expandido desde `COTIZACIONES_CRUD_SERVICE`. Reutiliza `http_utils.go`.
+- Pruebas: 165 pruebas de `services` pasan con `go test ./services/...`, `go vet` y `go build ./...` pasan, y `openspec validate --strict` pasa.
+- Verificación en vivo contra el CRUD en `localhost:8085` y la base `cotizaciones_db`. Detalle en `commentarios/verificacion/verificacion_03-12-2026.md`.
+- Se corrigió una fuga de filtros en el log de transporte (`registrarLogs` en `http_utils.go`). Como la utilidad es compartida, la corrección aplica también a terceros y proveedores.
+- El `PUT` acepta cambiar `UsuarioCreacionId` (de 7 a 99 en la prueba). La capa de negocio debe conservarlo.
+- Limitación: la verificación de parámetros (`localhost:8083`) usó servidores `httptest`, porque el CRUD de parámetros no estaba levantado.
+
+### Cliente del CRUD y parámetros (2 de diciembre)
+
+- El cliente de cotizaciones se diseña como gemelo del service de proveedores (`agora_mid:services/gestion_proveedores.go`): `GetAll`, `GetOne`, `Post` y `Put` genéricos sobre los recursos `/v1/<recurso>/`, reutilizando las utilidades compartidas de `agora_mid:services/http_utils.go`. Host propio `CotizacionesCrudHost` (variable `COTIZACIONES_CRUD_SERVICE`). Actualiza con `PUT`, no `PATCH`.
+- `parametros-crud-cliente` **no** es un cliente HTTP genérico gemelo de `terceros-crud-cliente`. Documenta el `ParametrosService` ya existente (`agora_mid:services/parametros.go`): lectura de catálogos para validar existencia y vigencia, resolución por código y tipo con desambiguación por menor Id, distinción entre `404` (ausencia) y error de dependencia (fallo), y caché con vencimiento. Es solo lectura.
+- La clave de configuración de parámetros ya está resuelta y no es una duda abierta: `PARAMETROS_CRUD_SERVICE` → `conf/app.conf` → `config.Load` → `urls["parametros"]` → inyección en `NewParametrosService` (`agora_mid:main.go`). El `ParametrosService` recibe la URL base inyectada; no lee una clave de configuración. La forma `ParamtrosCrudHost` es una errata en `conf/app.conf` y en los cambios activos de proveedores; las specs publicadas ya usan `PARAMETROS_CRUD_SERVICE`.
+- Antes de este cambio no existía una especificación del consumo de parámetros: el comportamiento aparecía disperso como requisito dentro de las specs de caracterización. La nueva capacidad `parametros-crud-cliente` consolida ese comportamiento sin modificar las specs de caracterización.
+- El cambio de OpenSpec `cotizaciones-cliente-crud` está implementado, verificado y archivado en `agora_mid:openspec/changes/archive/2026-12-03-cotizaciones-cliente-crud/` (proposal, specs, design y tasks). Sus specs se publicaron en `agora_mid:openspec/specs/cotizaciones-crud-cliente/` y `agora_mid:openspec/specs/parametros-crud-cliente/`. El código está en la rama `feature/issue-83/cliente-cotizaciones-crud` (commits `94f0ced`, `c19b4f6`, `8a30f61`), sin integrar en `develop`.
+- **Identidad del usuario (duda 8, cerrada el 2 de diciembre):** el MF incluye el `terceroId` en el cuerpo de la petición, como en proveedores. El MID lo usa como actor de auditoría (`UsuarioCreacionId` y `UsuarioModificacionId` en el alta; solo `UsuarioModificacionId` en la actualización), que viaja en el cuerpo. No toma la identidad de sesión ni de token.
+- **Idempotencia de la creación (reencuadrada el 2 de diciembre):** la creación es por pasos y el id confirma la existencia. La raíz `mst_solicitud_cotizacion` se crea primero y aislada; el histórico `hist_mst_solicitud_cotizacion` después, colgando de ese id. En ambos POST, el éxito devuelve el id y el fallo no deja estado parcial, así que reintentar es inocuo y no se necesita clave de idempotencia ni preflight. Dos borradores de contenido idéntico son legítimos: el contenido no es clave. Queda abierta solo la política de fallo parcial entre los hijos, ya con el id conocido.
+
+## Decisiones de la reunión del 2 de diciembre
+
+Estas decisiones cierran la mayoría de las preguntas abiertas de la historia 1 e
+introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo están
+**acordados y pendientes de implementar** por el equipo del CRUD.
+
+### Contrato de datos y escritura
+
+- **Objeto completo, sin PATCH.** El MF envía el objeto completo en cada guardado de borrador. Todos los valores son finales e intencionales, incluidas la cadena vacía (`""`) y `null`. El MF ya no envía payloads parciales. Esto reemplaza la regla de omisión D-08/D-09.
+- **Histórico nullable (cambio de CRUD acordado).** Todos los campos de `hist_mst_solicitud_cotizacion` pasan a nullable, excepto `estado`, que se mantiene `NOT NULL` y la creación lo inicia en Borrador. Los valores se envían progresivamente en cada guardado.
+- **Justificación de selección.** Ya no se rellena con `""` para desbloquear la creación: el campo pasó a nullable y se deja en `null`. Cierra D-10.
+- **Versión mutable hasta el cambio de estado.** Una versión del histórico se modifica (con `PUT`) hasta que cambie de estado. El id de la versión viaja en el cuerpo.
+- **Orden de escritura.** `hist_det_solicitud_cotizacion` no se origina antes que `hist_mst_solicitud_cotizacion`: el MID garantiza la existencia del maestro antes de postear los detalles.
+- **Autorreferencia (cambio de CRUD acordado).** El histórico `mst` tendrá un campo autorreferencial a la versión sobre la que se escribe.
+- **Creación sin justificación ni versión anterior.** La creación del borrador no incluye la justificación ni una versión base previa.
+
+### Documentos (cambio de CRUD acordado)
+
+- Se crea una tabla `documento` en `cotizaciones_crud` a la que se mueven todos los enlaces/UUID de documentos. Una tabla de rompimiento relaciona solicitudes/cotizaciones con `documento`. Los metadatos de cada documento viven en un servicio externo `gestor_documental`, que gestiona el UUID. Esto reemplaza el almacenamiento de enlaces en `solicitud_cotizacion_especificacion_tecnica`.
+- Se añade una tabla `documentos_requeridos` asociada a `mst_solicitud_cotizacion`. Cada fila tiene una bandera que distingue documento **obligatorio** de **complementario** y una descripción. Describe qué documentos exige una solicitud; los archivos entregados siguen en la tabla `documento`. Cambio de CRUD acordado, pendiente de implementar.
+
+### Entrada y catálogos
+
+- **`tipo_necesidad` desde SICAPITAL.** Es un agrupador de necesidades que entrega SICAPITAL (vía el MF). Cierra el origen del tipo de necesidad.
+- **`plan_accion`: abierto.** Se revisa el 3 de diciembre.
+- **Códigos de parámetros: abiertos.** Se definirán en archivo de configuración y se actualizarán luego.
+- **Expansión total.** Se expande todo parámetro. El CRUD expande las claves foráneas; el MID compone lo que haga falta.
+- **Dependencias en OIKOS.** Los ids de dependencia provienen de un catálogo común de OIKOS (tabla de ids).
+
+### Identidad y visibilidad
+
+- **Identidad en la raíz.** La identidad del usuario está en la raíz de la solicitud como `TerceroId`.
+- **Visibilidad.** Los solicitantes (creadores) ven sus solicitudes; los encargados (ordenadores) ven aquellas en que figuran como encargado. No hay más reglas de visibilidad. Cierra la duda 9.
+- **Resolución del encargado.** El MF resuelve el tercero del encargado.
+
+### Fallos, concurrencia y pagos
+
+- **Sin reintentos.** Si un registro falla, el MID responde al MF con fallo. No hay reenvíos; se conservan los ids cuando el CRUD responde.
+- **Sin concurrencia.** Se asume que un solo usuario modifica cada solicitud a la vez.
+- **Pagos desde el inicio.** El plan de pagos se registra completo desde el inicio, con validación de que los porcentajes sumen 100 %. Cierra D-11 y la cronología de `forma_pago`.
+
+### Contrato de la operación del maestro
+
+- **Ruta.** `mid/solicitud-cotizacion/[{id}[/detalle[/{id}]]]`, con verbos `POST`, `GetAll`, `Get`, `Put` y `Delete`. Cuerpo completo en cada escritura. El listado se cambió el 3 de diciembre a `/v1/solicitudes-cotizacion/solicitante|encargado/:terceroId` (ver `historia_1/payloads.md`, §4.3).
+- **Inexistente.** Una solicitud bien formada pero inexistente responde `404`.
+
+### Cambios de modelo del CRUD acordados y pendientes
+
+| Cambio en `cotizaciones_crud` | Estado |
+|---|---|
+| Campos de `hist_mst_solicitud_cotizacion` nullable, excepto `estado` (`NOT NULL`, inicia en Borrador) | Acordado, pendiente de implementar |
+| Campo autorreferencial a la versión en el histórico `mst` | Acordado, pendiente de implementar |
+| Tabla `documento` y tabla de rompimiento con solicitudes/cotizaciones; metadatos en `gestor_documental` | Acordado, pendiente de implementar |
+| Tabla `documentos_requeridos` asociada a `mst_solicitud_cotizacion`, con bandera obligatorio/complementario y descripción | Acordado, pendiente de implementar |
+
+## Decisiones de planeación (30/11/2026)
+
+- **Rama base descartada:** `base_engine/*` de `agora_mid` es trabajo desechado. No se usa como fuente ni como base.
+- **Fuente del CRUD:** `feature/78-nuevo-modelo` de `cotizaciones_crud`. Tiene PR abierto y no está integrada en `develop`.
+- **Rama de referencia para `agora_mid`:** `feature/issue-79/implementacion-endpoints-registro-proveedores`.
+  Tiene PR #7 abierto y no está en `develop`.
+- **Rama de referencia para el MF:** `feature/issue-67/integracion-mid-agora` de
+  `gestion_proveedores_cotizaciones_mf`. Sirve solo como referencia del tratamiento de
+  Cotizaciones. No es referencia para el registro de proveedores.
+- **Repositorios fusionados:** `gestion_personas_mf` y `gestion_proveedores_cotizaciones_mf`
+  se fusionaron en `gestion_proveedores_cotizaciones_mf`. Ese es el MF de Cotizaciones.
+- **Rutas del MID:** se usa el plural `/v1/proveedores/...`. La forma singular
+  `/v1/proveedor/consulta` no existe en el router de `agora_mid`. El MF la llamaba en
+  `feature/issue-67` y en `develop`, y el commit `5cfece0` de esa rama la cambió al plural.
+  Ver [registro de proveedores](registro-proveedores/avances-y-lecciones.md).
+- **Motor de escritura:** sigue en `agora_mid` dentro de `helper/write_engine.go` de la rama
+  de referencia, junto con `clients/`, `config/` y `responses/`. Las specs de proveedores
+  todavía dicen que reutilizan `base_engine`; esa referencia está desactualizada.
+- **`forma_pago`:** sin decidir. Hay dos lecturas en las issues. Una es un plan de la solicitud cuyos
+  porcentajes suman exactamente 100 %, como el paso 4 de S-02 en [#33](https://github.com/udistrital/agora_documentacion/issues/33),
+  la validación implementada en el MF y #68, #73 y #84. La otra son pagos registrados a proveedores,
+  1:N, según la reunión de [#78](https://github.com/udistrital/agora_documentacion/issues/78) del
+  28/11/2026. [#86](https://github.com/udistrital/agora_documentacion/issues/86) pide aprobación
+  funcional y sigue abierta. La primera historia no implementa ninguna de las dos reglas.
+  **Resuelto el 2 de diciembre:** el plan de pagos se registra completo desde el inicio, con validación de 100 %.
+- **Lectura de catálogos y necesidades:** la hace el MF (decisión del 1 de diciembre). El MID consulta `parametros` solo para enriquecer campos, y escribe en proveedores, en cotizaciones y, ocasionalmente, en terceros.
+- **Estimación:** la primera historia son 8 puntos (unos tres días), con el alcance de crear, actualizar, listar y ver detalle.
+- **Alcance de la historia 1 (1 de diciembre):** crear, actualizar, listar y ver detalle. Quedan fuera el envío y la publicación a proveedores, la sugerencia de proveedores, el cargue masivo, la radicación, el historial de versiones (D7) y las decisiones. La captura de CIIU y SNIES sí entra.
+- **Comentarios de issues:** se atenderán conforme avance el trabajo.
+
+### Decisiones del 1 de diciembre (historia 1)
+
+- **Terceros:** el MID no escribe en `terceros`. El responsable y el ordenador deben existir antes de la llamada.
+- **Campos de cadena vacía:** `""` reemplaza el valor existente. El MF envía solo los campos modificados o el borrador completo.
+- **Auditoría:** `UsuarioCreacionId` es nullable y mutable. La documentación que dice lo contrario está desactualizada.
+- **Respuesta del PUT:** igual que el POST, devuelve el objeto enriquecido.
+- **`forma_pago`:** al final, los porcentajes suman 100 %. Sigue abierto si el plan se registra completo al inicio o si los pagos se registran conforme se hacen.
+- **Reintentos:** ninguna especificación de `agora_mid` define reintentos automáticos. Ver `historia_1/spec_study.md`.
+- **Abiertos:** tipos de datos de `plan_accion`, `numero_necesidad` y `criterio_seleccion`; fuente de la identidad del usuario; visibilidad del listado.
+
+## Contenido
+
+- [Plan de inventario y endpoints](cotizaciones/plan-endpoints-mid.md)
+- [Modelo del CRUD, tablas y brechas](cotizaciones/modelo-y-alcance.md)
+- [Avances y patrones de los endpoints de proveedores](registro-proveedores/avances-y-lecciones.md)
+- [Estudio de specs de agora_mid para la historia 1](historia_1/spec_study.md)
+
+## Secuencia de lectura recomendada
+
+1. Leer [#83](https://github.com/udistrital/agora_documentacion/issues/83) y
+   acordar el alcance de entrega.
+2. Confirmar las reglas de negocio y estados en
+   [#34](https://github.com/udistrital/agora_documentacion/issues/34), el modelo
+   refinado en [#73](https://github.com/udistrital/agora_documentacion/issues/73)
+   y el contrato vigente del CRUD en
+   [#78](https://github.com/udistrital/agora_documentacion/issues/78).
+3. Usar los mockups de [#33](https://github.com/udistrital/agora_documentacion/issues/33)
+   y las entregas del cliente ([#44](https://github.com/udistrital/agora_documentacion/issues/44),
+   [#51](https://github.com/udistrital/agora_documentacion/issues/51),
+   [#56](https://github.com/udistrital/agora_documentacion/issues/56),
+   [#62](https://github.com/udistrital/agora_documentacion/issues/62) y
+   [#74](https://github.com/udistrital/agora_documentacion/issues/74)) para
+   derivar operaciones de negocio, no rutas uno-a-uno por pantalla.
+4. Antes de implementar, resolver las brechas de modelo descritas en
+   [modelo-y-alcance](cotizaciones/modelo-y-alcance.md).
+5. Especificar y probar el flujo completo MID–CRUD siguiendo las lecciones de
+   [registro de proveedores](registro-proveedores/avances-y-lecciones.md).
+
+## Repositorios y fuentes revisadas
+
+- `cotizaciones_crud`, rama `feature/78-nuevo-modelo`: `database/agora_cotizaciones.dbml`, `database/agora_cotizaciones.sql`, `swagger/swagger.yml`, `routers/router.go`.
+  Repositorio: https://github.com/udistrital/cotizaciones_crud
+- `agora_mid`, rama de referencia `feature/issue-79/implementacion-endpoints-registro-proveedores`: `openspec/specs/registro-proveedor-natural/spec.md`, `openspec/specs/gestion-proveedores-crud-cliente/spec.md`, `swagger/swagger.yml`.
+  Repositorio: https://github.com/udistrital/agora_mid
+- `gestion_proveedores_cotizaciones_mf`, rama de referencia para el tratamiento de Cotizaciones `feature/issue-67/integracion-mid-agora`: código del MF de Cotizaciones.
+  Repositorio: https://github.com/udistrital/gestion_proveedores_cotizaciones_mf
+
+Estas referencias apuntan a repositorios. El contrato aprobado debe confirmarse en sus ramas o PR
+integrados antes de usarlo como contrato definitivo.
