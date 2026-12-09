@@ -1,6 +1,6 @@
-# Punto de entrada: documentación de la issue #83
+# Punto de entrada: documentación de la integración MID de Cotizaciones
 
-Este archivo describe cómo retomar la issue #83 en una sesión nueva. No describe el estado del trabajo. La carpeta `docs/integracion-mid` cambia con frecuencia, así que el estado se obtiene de los documentos actuales y de lo que confirme el usuario.
+Este archivo describe cómo retomar la documentación de la integración MID de Cotizaciones en una sesión nueva. No describe el estado del trabajo. La carpeta `docs/integracion-mid` cambia con frecuencia, así que el estado se obtiene de los documentos actuales y de lo que confirme el usuario.
 
 ## 1. Regla principal
 
@@ -11,8 +11,6 @@ Antes de actuar, ubicar la versión vigente de la información. No tomar como ve
 1. Listar los documentos de la carpeta `docs/integracion-mid`, con `glob` sobre `**/*.md` y `**/*.dbml`. Excluir `esquemas/`, salvo `esquemas/agora_cotizaciones.dbml`, que es el único esquema usado en esta issue.
 2. Comparar el resultado con la sección 4 de este archivo.
 3. Si hay documentos nuevos, leerlos y preguntar al usuario si deben incorporarse al registro y en qué lugar del orden de lectura. Si hay documentos que ya no existen, preguntar si se eliminan del registro.
-4. Al terminar, actualizar la sección 4 con la fecha de la revisión.
-
 No asumir que un documento nuevo reemplaza a otro. Preguntar cuál tiene prioridad cuando dos documentos se contradigan.
 
 ## 3. Comprobaciones al inicio
@@ -21,8 +19,8 @@ Verificar lo siguiente y reportar al usuario lo que no coincida con lo esperado:
 
 - **Ramas de referencia de los repositorios.** Los repositorios y ramas documentados en `README.md` son referencia. Confirmar con el usuario si siguen vigentes. Usar solo comandos de lectura (`git status`, `git branch --show-current`, `git log`).
 - **Decisiones y preguntas abiertas.** Confirmar con el usuario si hubo reuniones o decisiones nuevas que no estén en la carpeta.
-- **Estado en GitHub.** Las issues relacionadas (#83 y las que citen los documentos) pueden haber cambiado. No dar por publicado un comentario que no se haya verificado.
-- **Servicios locales.** Si el trabajo requiere probar contra el entorno, confirmar primero que está disponible. El CRUD de cotizaciones respondió en `localhost:8085` en la verificación del 3 de diciembre. `commentarios/comment_02-12-2026.md` y versiones anteriores de este documento mencionan `localhost:8080`; ese valor no se comprobó el 3 de diciembre. La base es el contenedor `cotizaciones_db` (PostgreSQL 18), confirmado con `docker ps` el 3 de diciembre.
+- **Estado en GitHub.** Las issues relacionadas (las que citen los documentos y las que el usuario indique) pueden haber cambiado. No dar por publicado un comentario que no se haya verificado.
+- **Servicios locales.** Si el trabajo requiere probar contra el entorno, confirmar primero que está disponible. El CRUD de cotizaciones responde en `localhost:8085`. La base es el contenedor `cotizaciones_db` (PostgreSQL 18).
 
 ## 4. Registro de documentos conocidos
 

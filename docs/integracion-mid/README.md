@@ -114,13 +114,7 @@ Detalle en `historia_1/spec_study.md`, sección 9.
 - La paginación inválida responde 400. `limit=0` significa sin límite.
 - Los filtros validan el campo y responden 400 si no existe. `Id__in`, `__contains` e `__icontains` aceptan varios valores separados por `|`.
 - Verificación en vivo registrada en `commentarios/verificacion/verificacion_04-12-2026.md`, sección 7.
-- Filtro por bien o servicio en el listado (7 de diciembre): endpoint `GET /v1/hist_mst_solicitud_cotizacion/por-tipo?tipo=BIEN|SERVICIO|MIXTO`, implementado en `cotizaciones_crud`, rama `feature/issue-90/listar-por-bien-servicio`. Los commits del modelo, del controlador y de Swagger los creó el usuario. Plan: `plans/issue-90/filtro-bien-servicio-solicitudes/`.
-  - Las listas de `tipo_bien_servicio_id` de bien y de servicio viven en `conf/app.conf`, claves `tipo_bien_servicio_bien` y `tipo_bien_servicio_servicio`. Valores provisionales: `1` y `2`.
-  - MIXTO significa al menos dos tipos distintos por ID. La regla documentada antes (ítems de bien y de servicio a la vez) difiere. Supuesto vigente: bien y servicio son dos tipos distintos. Si aparecen varios tipos de bien o de servicio, la clasificación se ajustará. Punto abierto para el comentario de cierre.
-  - `tipo` fuera de `BIEN`, `SERVICIO` o `MIXTO` responde 400. La comparación no distingue mayúsculas.
-  - Verificación en vivo: `commentarios/verificacion/verificacion_07-12-2026-02.md`, sección "Repetición con el endpoint definitivo".
-  - Punto abierto para el comentario de cierre: los IDs definitivos del catálogo de bien y de servicio. Mientras tanto, los valores son provisionales.
-  - Swagger: la ruta está registrada con `NSInclude` y aparece en `swagger/swagger.json` y `swagger.yml`. `bee generate routers` y `bee generate docs` la generan desde las anotaciones del controlador. Los archivos generados no se editan a mano.
+- Filtro por bien o servicio (decisión del 9 de diciembre): el endpoint `por-tipo` del CRUD se descarta. El MID escribe la clasificación de la solicitud en `hist_mst_solicitud_cotizacion.tipo_bien_servicio_id` (8213 bien, 8214 servicio, 8215 mixta, NULL sin detalles) y el MF filtra con la consulta del maestro a través del MID. Los detalles solo aceptan 8213 u 8214. Detalle en `plan.md`, sección 3.1.
 - Los cambios no están desplegados ni confirmados por completo. Ver `plans/issue-90/correcciones-crud-cotizaciones/tasks.md`.
 
 ### Cambios del CRUD de personas (7 de diciembre)
@@ -133,9 +127,10 @@ Detalle en `historia_1/spec_study.md`, sección 9.
 ### Exploración del listado de solicitudes (3 de diciembre)
 
 - Contrato de listado en `historia_1/payloads.md`, §4.3: rutas por solicitante y encargado, parámetros, reglas, respuesta y decisiones tomadas.
-- Dos bloqueantes, pendientes de revisión con el equipo:
+- Contrato de listado en `historia_1/payloads.md`, §4.3: rutas por solicitante y encargado, parámetros, reglas, respuesta y decisiones tomadas.
+- Bloqueante abierto: búsqueda libre.
   - **Búsqueda libre.** El CRUD no tiene OR, y `__in` acepta un solo valor (`Titulo__icontains:verif|hola` devuelve 0). *Actualización del 4 de diciembre:* `|` ya es OR dentro de un mismo campo; el OR entre campos distintos sigue sin existir.
-  - **Filtro por bien o servicio.** El tipo vive en el detalle (`tipo_bien_servicio_id`), y el maestro no lo tiene.
+- Resuelto el 9 de diciembre: filtro por bien o servicio. El MID escribe la clasificación (8213, 8214 u 8215) en `hist_mst_solicitud_cotizacion.tipo_bien_servicio_id` y el MF filtra por ese campo. El endpoint `por-tipo` se aplicó en el PR #6 de `cotizaciones_crud` (https://github.com/udistrital/cotizaciones_crud/pull/6), que no se fusionará a `develop`. Se descartó el 9 de diciembre porque `hist_mst_solicitud_cotizacion.tipo_bien_servicio_id` (antes `tipo_necesidad_id`, por un error de migración) puede guardar la clasificación de la solicitud (8213, 8214 u 8215).
 - Decisiones tomadas: rutas B (`/v1/solicitudes-cotizacion/solicitante|encargado/:terceroId`), sin verificación de identidad por ahora, `plan_accion` como texto en el contrato, y `TerceroId` obligatorio en POST y PUT.
 
 ### Cliente de cotizaciones en el MID (3 de diciembre)

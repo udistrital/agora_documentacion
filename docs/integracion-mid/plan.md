@@ -73,7 +73,8 @@ Regla de capas: el MF no escribe tablas ni coordina CRUDs. El controlador no sec
 
 **`cotizaciones_crud`**
 
-- Sin cambios previstos. Si una operación necesita una consulta expandida o una escritura en cascada que el CRUD no expone, el cambio se decide en la historia correspondiente.
+No se agregan endpoints para la clasificación de la solicitud. El endpoint `por-tipo` se aplicó en el PR #6 de `cotizaciones_crud` (https://github.com/udistrital/cotizaciones_crud/pull/6), que no se fusionará a `develop`. Se descartó el 9 de diciembre porque `hist_mst_solicitud_cotizacion.tipo_bien_servicio_id` (antes `tipo_necesidad_id`, por un error de migración) puede guardar la clasificación de la solicitud (8213, 8214 u 8215). Con ese campo, el MID mantiene la clasificación y el filtro usa el listado genérico del maestro, a través del MID (ver sección 3.1).
+- Si una operación necesita una consulta expandida o una escritura en cascada que el CRUD no expone, el cambio se decide en la historia correspondiente.
 
 ## 3. Operaciones de negocio y funcionalidades pendientes
 
@@ -87,8 +88,17 @@ Solicitud en borrador: crear, actualizar, listar y consultar detalle.
 |---|---|---|---|---|
 | Solicitud | Crear borrador | Raíz `mst_solicitud_cotizacion` (con `TerceroId` en la raíz), snapshot `hist_mst_solicitud_cotizacion`, detalles `hist_det_solicitud_cotizacion` y `rel_hist_mst_det_solicitud_cotizacion`, `forma_pago`, actividades, núcleos y especificaciones. | Parámetros (catálogos), terceros (responsable y ordenador, solo lectura), OIKOS (dependencia). | El maestro se crea antes que los detalles. Si un registro falla, se responde fallo al MF, sin reintentos. Queda la política de huérfanos entre hijos; ver `historia_1/spec_study.md`, sección 2. |
 | 2 | Actualizar borrador | `PUT` sobre la versión vigente con el id de la versión en el cuerpo; la versión se modifica hasta que cambie de estado. | Mismas que la 1. | Regla de objeto completo: el MF envía el objeto completo y `""`/`null` son valores finales (2 de diciembre). Un solo usuario modifica a la vez; sin concurrencia. |
-| 3 | Listar solicitudes | Lectura de maestro y snapshot vigente, con filtros, orden y paginación. | Visibilidad: creador ve las suyas; encargado las que le corresponden. | Rutas `/v1/solicitudes-cotizacion/solicitante/:terceroId` y `/encargado/:terceroId` (decisión del 3 de diciembre, ver `historia_1/payloads.md`, §4.3). |
+| 3 | Listar solicitudes | Lectura de maestro y snapshot vigente, con filtros, orden y paginación. El filtro por tipo consulta `TipoBienServicioId` del maestro vigente (valores 8213, 8214 u 8215). | Visibilidad: creador ve las suyas; encargado las que le corresponden. | Rutas `/v1/solicitudes-cotizacion/solicitante/:terceroId` y `/encargado/:terceroId` (decisión del 3 de diciembre, ver `historia_1/payloads.md`, §4.3). |
 | 4 | Consultar detalle | Lectura de snapshot, detalles, pagos, segmentación, documentos e invitaciones. | Expansión total de parámetros; el CRUD expande las FK y el MID compone. | Solicitud inexistente responde `404`. |
+
+**Clasificación de la solicitud (decisión del 9 de diciembre).** El MID mantiene `TipoBienServicioId` (columna `tipo_bien_servicio_id`) en la versión vigente de `hist_mst_solicitud_cotizacion`. Lo calcula a partir de los detalles de la solicitud al crear, actualizar, agregar, modificar o eliminar un detalle:
+
+- Solo detalles de bien (8213): la solicitud queda en 8213.
+- Solo detalles de servicio (8214): la solicitud queda en 8214.
+- Detalles de bien y de servicio: la solicitud queda en 8215.
+- Sin detalles: NULL.
+
+Los detalles guardan solo 8213 u 8214. Un detalle con 8215 se rechaza. El MID es el único escritor de este campo. El MF filtra el listado con la consulta del maestro a través del MID, sin un endpoint especial.
 
 **Decisión resuelta:** el MF lee SICAPITAL y entrega los datos de necesidad al MID en creación y actualización. El CDP y el presupuesto no se guardan en el CRUD; los muestra el MF.
 
@@ -117,6 +127,7 @@ Las historias 2 a 8 se estiman por separado, cuando el contrato de cada una est�
 4. **Histórico: resuelto (2 de diciembre), con cambios de CRUD acordados.** Todos los campos de `hist_mst_solicitud_cotizacion` pasan a nullable, excepto `estado`, que sigue `NOT NULL` y la creación inicia en Borrador (acordado, pendiente de implementar en `cotizaciones_crud`). Una versión se modifica con `PUT` hasta que cambie de estado; el id de la versión viaja en el cuerpo. El histórico `mst` tendrá un campo autorreferencial a la versión sobre la que se escribe (acordado, pendiente). `hist_det` no se origina antes que `hist_mst`: el MID garantiza el maestro antes de postear los detalles.
 5. **Documentos: cambio de CRUD acordado (2 de diciembre), pendiente.** Se crea una tabla `documento` con los UUID/enlaces y una tabla de rompimiento hacia solicitudes/cotizaciones; los metadatos viven en el servicio externo `gestor_documental`, dueño del UUID.
 6. **Subsanación, estudios y modificaciones.** Ver la historia 9.
+7. **Filtro por tipo: resuelto (9 de diciembre).** El MID clasifica la solicitud en `TipoBienServicioId` (8213, 8214 u 8215) a partir de sus detalles, y el MF filtra por ese campo. Se descarta el endpoint `por-tipo` del CRUD. Ver sección 3.1.
 
 ## 5. Procedimiento de definición de un contrato
 
@@ -171,7 +182,7 @@ Para el MF no existe OpenSpec. Se usan las tareas de la historia y la matriz de 
 | Subsanaciones y estudios | Sin persistencia. | Historia 9. |
 | Nager.Date | Dependencia pública que el MF llama directo. | Se queda en el MF (decisión del 1 de diciembre). El MID no consulta festivos. |
 | Búsqueda libre del listado (bloqueante) | El CRUD no tiene OR entre campos. Verificado el 3 de diciembre: `__in` aceptaba un solo valor. Desde el 4 de diciembre (cambio pendiente), `|` es OR dentro de un mismo campo. | Revisar con el equipo: consultas por campo en el MID, búsqueda solo por título o campo combinado en el CRUD. Ver `historia_1/payloads.md`, §4.3. |
-| Filtro de bien o servicio del listado (bloqueante) | `tipo_bien_servicio_id` vive en el detalle. El maestro no tiene tipo ni se puede unir con el detalle en una consulta. | Revisar con el equipo: regla de derivación (BIEN, SERVICIO, MIXTO) y si el CRUD agrega un campo `tipo` o un endpoint especial. Ver `historia_1/payloads.md`, §4.3. |
+| Filtro de bien o servicio del listado | Resuelto (9 de diciembre): el MID escribe la clasificación en el maestro (8213, 8214 u 8215) al registrar detalles. | Pendiente en la historia 1: implementar la escritura de la clasificación y su prueba de integración. |
 
 ## 9. Referencias
 
