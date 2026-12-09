@@ -6,7 +6,7 @@ Motor: PostgreSQL. Esquema: `parametros`.
 
 ## Alcance de este avance
 
-Este paquete crea catálogos nuevos o tipos de parámetro diferenciados para el alcance de solicitud y publicación. Cada catálogo incluido tiene inserción, rollback y verificación en una carpeta propia, siguiendo el patrón de `docs/entidades-bancarias/`.
+Este paquete crea catálogos nuevos o tipos de parámetro diferenciados para el alcance de solicitud y publicación. Cada catálogo incluido tiene inserción, rollback y verificación en una carpeta propia dentro de `migrations/parametrics/`, siguiendo el patrón de `migrations/parametrics/entidades-bancarias/`.
 
 | Carpeta | Código tipo parámetro | Valores | Fuente/estado |
 |---|---|---:|---|
