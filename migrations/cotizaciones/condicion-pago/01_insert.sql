@@ -1,0 +1,17 @@
+-- =============================================================================
+-- Issue   : #86 - Cotizaciones
+-- Paquete : condicion-pago
+-- Estado  : NO APLICA
+--
+-- Este paquete documenta la reutilización del catálogo TIP_FOR_PAG_COT,
+-- identificado en la Issue #41.
+--
+-- No crear una parametrización duplicada.
+-- La creación original del catálogo corresponde a la Issue #41.
+--
+-- Este archivo se conserva por uniformidad estructural del paquete.
+-- No contiene operaciones DML y no debe utilizarse para crear registros.
+--
+-- Referencia:
+-- docs/tipo-forma-pago/01_insert_tipo_forma_pago.sql
+-- =============================================================================

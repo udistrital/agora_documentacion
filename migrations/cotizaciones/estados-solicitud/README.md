@@ -1,0 +1,235 @@
+# Estados de solicitud de cotización — Issue #86
+
+## 1. Referencia del modelo
+
+El modelo extendido de la Issue #73 define el campo:
+
+`cotizaciones.hist_mst_solicitud_cotizacion.estado_id`
+
+La referencia apunta a `parametros.parametro.id`.
+
+## 2. Fuente de los scripts
+
+Los scripts de este paquete se derivan de los entregables de la Issue #41:
+
+- `docs/estado-solicitud-cotizacion/01_insert_estado_solicitud_cotizacion.sql`
+- `docs/estado-solicitud-cotizacion/02_rollback_estado_solicitud_cotizacion.sql`
+- `docs/estado-solicitud-cotizacion/03_verificacion_estado_solicitud_cotizacion.sql`
+
+Se incorporaron ajustes para la Issue #86:
+
+- Validaciones preventivas de identidad y duplicidad.
+- Controles de trazabilidad mediante marcas de procedencia.
+- Comprobaciones de dependencias en el rollback.
+- Ajustes en las descripciones para respetar el límite de `varchar(100)`.
+
+Por tanto, los scripts no son copias idénticas de los originales.
+
+## 3. Catálogo propuesto
+
+- Código del tipo: `EST_SOL_COT`.
+- Área: `COTIZACIONES`.
+- Nombre: Estado de solicitud de cotización.
+
+Los nueve valores incluidos son:
+
+| Código | Estado | Orden |
+|---|---|---:|
+| `BORRADOR` | Borrador | 1 |
+| `PUBLICADA` | Publicada | 2 |
+| `ABIERTA` | Abierta | 3 |
+| `CERRADA` | Cerrada | 4 |
+| `EN_EVALUACION` | En evaluación | 5 |
+| `SELECCIONADA` | Seleccionada | 6 |
+| `VALIDADA` | Validada | 7 |
+| `DESIERTA` | Desierta | 8 |
+| `CANCELADA` | Cancelada | 9 |
+
+Estos valores son una propuesta heredada de la Issue #41 y permanecen pendientes de aprobación funcional. No deben considerarse una definición institucional definitiva.
+
+## 4. Archivos del paquete
+
+- `01_insert.sql`: inserción idempotente de los valores propuestos.
+- `02_rollback.sql`: reversión controlada de los registros identificados con la marca de semilla.
+- `03_verification.sql`: verificación de los nueve valores esperados, su estado y posibles duplicados.
+
+## 5. Estado de validación local
+
+### 5.1 Ambiente de pruebas
+
+Las pruebas se realizaron sobre la base local:
+
+- Base de datos: `parametros_issue41_test`.
+- Motor: PostgreSQL 18.6 (Postgres.app).
+- Esquema: `parametros`.
+
+Se identificó el área `COTIZACIONES` previamente existente:
+
+- ID local: 13.
+- Nombre: Gestión de Cotizaciones.
+- Código: `COTIZACIONES`.
+
+Antes de la prueba no existía el tipo `EST_SOL_COT` ni sus nueve parámetros.
+
+Los identificadores generados durante las pruebas son propios de la base local y no deben trasladarse a otros ambientes.
+
+### 5.2 Revisión estática
+
+Se revisaron los tres scripts:
+
+- `01_insert.sql`: validación de identidad, detección de colisiones e inserción idempotente de valores faltantes.
+- `02_rollback.sql`: validación de identidad y dependencias, conservación de registros preexistentes y eliminación selectiva de registros marcados como semillas de Issue #86.
+- `03_verification.sql`: comprobación de identidad, parámetros esperados, estados, órdenes, registros adicionales y duplicados.
+
+Se ajustó el rollback para conservar tipos y parámetros preexistentes sin marca de semilla.
+
+También se modificó el verificador para distinguir parámetros creados por Issue #86 de parámetros preexistentes.
+
+### 5.3 Verificación inicial
+
+Se ejecutó `03_verification.sql` antes de la prueba de inserción.
+
+Resultados:
+
+| Elemento | Resultado |
+|---|---|
+| Área `COTIZACIONES` | 1 coincidencia exacta |
+| Tipo `EST_SOL_COT` | No existía |
+| Parámetros asociados | 0 |
+| Parámetros adicionales | Ninguno |
+| Duplicados | Ninguno |
+
+Los resultados `REVISAR` y `TIPO_NO_EXISTE` correspondieron al estado inicial esperado.
+
+### 5.4 Inserción inicial
+
+Se ejecutó `01_insert.sql` dentro de una transacción de prueba controlada.
+
+Resultado:
+
+| Operación | Registros insertados |
+|---|---:|
+| Área `COTIZACIONES` | 0 |
+| Tipo `EST_SOL_COT` | 1 |
+| Parámetros | 9 |
+
+El área existente fue reutilizada.
+
+La verificación posterior confirmó:
+
+- Una coincidencia exacta para el área.
+- Una coincidencia exacta para el tipo.
+- Nueve parámetros encontrados.
+- Nueve parámetros activos.
+- Códigos, nombres y órdenes coincidentes.
+- Marca `[Semilla: issue #86 - EST_SOL_COT]` en los nueve parámetros.
+- Ningún parámetro adicional.
+- Ningún duplicado.
+
+Los nueve parámetros obtuvieron el resultado `OK_SEMILLA`.
+
+### 5.5 Segunda ejecución e idempotencia
+
+Se ejecutó nuevamente `01_insert.sql` dentro de la misma transacción.
+
+Resultado:
+
+| Operación | Registros insertados |
+|---|---:|
+| Área | 0 |
+| Tipo | 0 |
+| Parámetros | 0 |
+
+Se comprobó idempotencia secuencial: la segunda ejecución no produjo registros duplicados.
+
+No se realizó una prueba de concurrencia.
+
+### 5.6 Ejecución del rollback
+
+Se ejecutó `02_rollback.sql` dentro de la transacción controlada.
+
+Resultado:
+
+| Operación | Registros eliminados |
+|---|---:|
+| Parámetros | 9 |
+| Tipo `EST_SOL_COT` | 1 |
+| Área `COTIZACIONES` | 0 |
+
+El rollback eliminó exclusivamente los registros creados durante la prueba y conservó el área compartida.
+
+### 5.7 Verificación posterior al rollback
+
+Se ejecutó nuevamente `03_verification.sql`.
+
+Resultados:
+
+| Elemento | Resultado |
+|---|---|
+| Área `COTIZACIONES` | 1 coincidencia exacta |
+| Tipo `EST_SOL_COT` | 0 coincidencias |
+| Parámetros asociados | 0 |
+| Parámetros adicionales | Ninguno |
+| Duplicados | Ninguno |
+
+Los resultados `REVISAR` para el tipo y `TIPO_NO_EXISTE` para los parámetros fueron los esperados después de la reversión.
+
+### 5.8 Confirmación de reversión transaccional
+
+La prueba completa se ejecutó mediante un archivo SQL temporal que integró los scripts dentro de una única transacción.
+
+Al finalizar se ejecutó `ROLLBACK` de PostgreSQL.
+
+La salida confirmó:
+
+- Primera inserción: 1 tipo y 9 parámetros.
+- Segunda inserción: 0 registros nuevos.
+- Rollback del catálogo: 9 parámetros y 1 tipo eliminados.
+- Área compartida: conservada.
+- Transacción de prueba: revertida sin persistir cambios.
+
+Los identificadores generados durante la prueba no constituyen datos persistentes.
+
+### 5.9 Alcance y limitaciones
+
+La prueba valida el escenario de creación del catálogo desde cero, reutilizando un área preexistente.
+
+Todavía no se ha probado:
+
+- Reutilización de un tipo preexistente.
+- Conservación de parámetros preexistentes sin marca de semilla.
+- Protección ante dependencias reales durante el rollback.
+- Ejecuciones concurrentes.
+- Compatibilidad en ambientes institucionales.
+
+Los nueve estados continúan pendientes de aprobación funcional.
+
+## 6. Conclusión técnica
+
+El paquete cuenta con los tres scripts SQL y su documentación.
+
+La revisión estática y las pruebas transaccionales locales permitieron comprobar:
+
+- Identificación y reutilización del área institucional existente.
+- Creación del tipo y sus nueve parámetros.
+- Idempotencia ante una segunda ejecución consecutiva.
+- Verificación de códigos, nombres, orden, estado y marcas de procedencia.
+- Eliminación selectiva de los registros creados durante la prueba.
+- Conservación del área compartida.
+- Reversión completa de los cambios de prueba mediante `ROLLBACK`.
+
+Los resultados validan el escenario de creación del catálogo desde cero. No representan una certificación de compatibilidad con ambientes institucionales ni cubren todos los escenarios de reutilización y concurrencia.
+
+## 7. Pendientes y restricciones
+
+- Confirmar la aprobación funcional de los nueve estados.
+- Contrastar códigos y descripciones con el catálogo institucional.
+- Validar las transiciones y reglas de negocio de la Issue #34.
+- Probar la reutilización de tipos y parámetros preexistentes sin marca de semilla.
+- Validar el comportamiento del rollback cuando existan dependencias reales.
+- Evaluar posibles condiciones de concurrencia.
+- Validar los registros existentes y sus dependencias antes de cualquier ejecución en ambientes compartidos.
+- No trasladar identificadores locales a otros ambientes.
+- No ejecutar scripts en ambientes institucionales sin autorización y validación previa.
+
+La validación local realizada no sustituye la aprobación funcional ni las pruebas de integración en los ambientes correspondientes.
