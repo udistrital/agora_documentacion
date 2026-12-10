@@ -1,3 +1,9 @@
+SET client_encoding TO 'UTF8';
+-- ========================================================================
+-- Depuración #82 (2026-12-09). Solo se agregaron líneas; el contenido original queda intacto.
+-- D6: se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen según la terminal.
+-- ========================================================================
+
 -- =============================================================================
 -- Script   : 02_rollback_clasificacion_requisito_documental.sql
 -- Issue    : #41 - revierte los códigos del catálogo Clasificación del requisito documental.

@@ -1,3 +1,9 @@
+SET client_encoding TO 'UTF8';
+-- ========================================================================
+-- Depuración #82 (2026-12-09). Solo se agregaron líneas; el contenido original queda intacto.
+-- D6: se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen según la terminal.
+-- ========================================================================
+
 -- =============================================================================
 -- Script   : 03_verificacion_estado_solicitud_cotizacion.sql
 -- Esperado : 9 valores únicos en el catálogo Estado de solicitud de cotización.

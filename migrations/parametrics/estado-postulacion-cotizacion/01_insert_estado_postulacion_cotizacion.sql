@@ -1,3 +1,9 @@
+SET client_encoding TO 'UTF8';
+-- ========================================================================
+-- Depuración #82 (2026-12-09). Solo se agregaron líneas; el contenido original queda intacto.
+-- D6: se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen según la terminal.
+-- ========================================================================
+
 -- =============================================================================
 -- Script   : 01_insert_estado_postulacion_cotizacion.sql
 -- Issue    : #41 - Creación de scripts SQL de los parámetros de Cotizaciones

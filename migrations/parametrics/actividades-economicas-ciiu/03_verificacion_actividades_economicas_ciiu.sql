@@ -1,3 +1,9 @@
+SET client_encoding TO 'UTF8';
+-- ========================================================================
+-- Depuración #82 (2026-12-09). Solo se agregaron líneas; el contenido original queda intacto.
+-- D6: se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen según la terminal.
+-- ========================================================================
+
 -- Verificacion 1: conteo por tabla (esperado: 1 / 1 / 507)
 SELECT (SELECT COUNT(*) FROM parametros.area_tipo      WHERE nombre = 'Información Tributaria') AS area_tipo,
        (SELECT COUNT(*) FROM parametros.tipo_parametro WHERE nombre = 'Actividades Económicas (CIIU)') AS tipo_parametro,

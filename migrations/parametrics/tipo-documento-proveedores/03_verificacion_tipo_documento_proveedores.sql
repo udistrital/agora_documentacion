@@ -1,3 +1,9 @@
+SET client_encoding TO 'UTF8';
+-- ========================================================================
+-- Depuración #82 (2026-12-09). Solo se agregaron líneas; el contenido original queda intacto.
+-- D6: se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen según la terminal.
+-- ========================================================================
+
 -- =============================================================================
 -- Script   : 03_verificacion_tipo_documento_proveedores.sql
 -- Propósito: Verificar el catálogo de tipos de documento de proveedores.

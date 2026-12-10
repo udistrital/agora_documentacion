@@ -1,3 +1,10 @@
+SET client_encoding TO 'UTF8';
+-- ========================================================================
+-- Depuración #82 (2026-12-09). Solo se agregaron líneas; el contenido original queda intacto.
+-- D4: se crea el área UM si no existe (bloque marcado después de BEGIN).
+-- D6: se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen según la terminal.
+-- ========================================================================
+
 -- =============================================================================
 -- Script   : insert_unidad_medida.sql
 -- Proposito: Inserción para el consumo de datos parametricos (Unidad de medida: mercado)
@@ -9,6 +16,18 @@
 -- =============================================================================
 
 BEGIN;
+
+-- Depuración #82, D4: el área UM no la creaba ningún script. Sin ella, cada INSERT
+-- seleccionaba 0 filas y el script terminaba sin avisar. Se crea solo si no existe,
+-- con los mismos datos que tiene en pruebas. El rollback no la borra porque es compartida.
+INSERT INTO parametros.area_tipo
+    (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
+     fecha_creacion, fecha_modificacion)
+SELECT 'Unidades de Medida', 'Unidades de Medida', 'UM', TRUE, 0,
+       CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1 FROM parametros.area_tipo WHERE codigo_abreviacion = 'UM'
+);
 
 -- -----------------------------------------------------------------------------
 -- 1. UNIDAD DE COMERCIALIZACIÓN

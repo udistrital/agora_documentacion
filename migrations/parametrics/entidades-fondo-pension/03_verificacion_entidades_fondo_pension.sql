@@ -1,3 +1,9 @@
+SET client_encoding TO 'UTF8';
+-- ========================================================================
+-- Depuración #82 (2026-12-09). Solo se agregaron líneas; el contenido original queda intacto.
+-- D6: se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen según la terminal.
+-- ========================================================================
+
 -- Verificacion: debe retornar 5 filas (Colpensiones, Porvenir, Protección, Colfondos, Skandia)
 SELECT a.id  AS area_id,  a.nombre  AS area,
        t.id  AS tipo_id,  t.nombre  AS tipo_parametro,
