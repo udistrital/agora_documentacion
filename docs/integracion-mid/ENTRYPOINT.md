@@ -8,7 +8,7 @@ Antes de actuar, ubicar la versión vigente de la información. No tomar como ve
 
 ## 2. Descubrir documentos
 
-1. Listar los documentos de la carpeta `docs/integracion-mid`, con `glob` sobre `**/*.md` y `**/*.dbml`. Excluir `esquemas/`, salvo `esquemas/agora_cotizaciones.dbml`, que es el único esquema usado en esta issue.
+1. Listar los documentos de la carpeta `docs/integracion-mid`, con `glob` sobre `**/*.md` y `**/*.dbml`. Excluir `esquemas/`, salvo `esquemas/agora_cotizaciones.dbml`, que es el único esquema usado en esta issue. Excluir también `plans/` y `commentarios/`: no se registran (ver sección 4).
 2. Comparar el resultado con la sección 4 de este archivo.
 3. Si hay documentos nuevos, leerlos y preguntar al usuario si deben incorporarse al registro y en qué lugar del orden de lectura. Si hay documentos que ya no existen, preguntar si se eliminan del registro.
 No asumir que un documento nuevo reemplaza a otro. Preguntar cuál tiene prioridad cuando dos documentos se contradigan.
@@ -20,26 +20,34 @@ Verificar lo siguiente y reportar al usuario lo que no coincida con lo esperado:
 - **Ramas de referencia de los repositorios.** Los repositorios y ramas documentados en `README.md` son referencia. Confirmar con el usuario si siguen vigentes. Usar solo comandos de lectura (`git status`, `git branch --show-current`, `git log`).
 - **Decisiones y preguntas abiertas.** Confirmar con el usuario si hubo reuniones o decisiones nuevas que no estén en la carpeta.
 - **Estado en GitHub.** Las issues relacionadas (las que citen los documentos y las que el usuario indique) pueden haber cambiado. No dar por publicado un comentario que no se haya verificado.
-- **Servicios locales.** Si el trabajo requiere probar contra el entorno, confirmar primero que está disponible. El CRUD de cotizaciones responde en `localhost:8085`. La base es el contenedor `cotizaciones_db` (PostgreSQL 18).
+- **Servicios locales.** Si el trabajo requiere probar contra el entorno, confirmar primero que está disponible. Puertos vigentes, verificados el 11 de diciembre de 2026 con `ss` y peticiones HTTP:
+
+  | Servicio | Puerto | Verificación del 11 de diciembre |
+  |---|---|---|
+  | Base `cotizaciones_db` (contenedor, PostgreSQL 18.6) | 5432 | Consulta SQL responde |
+  | `cotizaciones_crud` | 8085 | `GET /v1/hist_mst_solicitud_cotizacion/` responde 200 |
+  | `cotizaciones_mid` | 8084 | `GET /v1/solicitud/999999/detalle` responde 404 |
+  | `gestion_cotizaciones_mf` | 4204 | Responde 200 |
+  | `agora_root_mf` | 4200 | Responde 200 |
+
+  El `.env.example` de `cotizaciones_mid` todavía define el CRUD en `8082`. El puerto vigente del CRUD es `8085`. Esa corrección sigue pendiente.
 
 ## 4. Registro de documentos conocidos
 
-Lista de la última revisión (7 de diciembre de 2026). El registro incluye `plans/` y los comentarios `comment_*.md` por fecha. Verificar contra el resultado de `glob` en cada sesión.
+Lista de la última revisión (11 de diciembre de 2026). Las carpetas `commentarios/` y `commentarios/verificacion/` existen y contienen comentarios de avance y registros de verificación por fecha. Este registro no lleva cuenta de sus archivos ni los lee por defecto: se abren solo cuando la tarea lo requiera, por fecha o por referencia desde el README o la issue. `plans/` tampoco se registra. Verificar el resto contra el resultado de `glob` en cada sesión.
 
 | Documento | Propósito |
 |---|---|
 | `README.md` | Índice, decisiones de planeación y hallazgos verificados |
 | `ENTRYPOINT.md` | Este archivo |
 | `plan.md` | Plan de implementación del MID |
-| `commentarios/comment_*.md` | Comentarios de avance por fecha y referencias a comentarios externos. No se modifican los comentarios externos |
-| `commentarios/verificacion/` | Registros de verificación en vivo, por fecha |
+| `commentarios/` | Comentarios de avance por fecha y registros de verificación en vivo (carpeta `verificacion/`). No se modifican los comentarios externos |
 | `cotizaciones/plan-endpoints-mid.md` | Inventario de operaciones y contratos candidatos |
 | `cotizaciones/modelo-y-alcance.md` | Modelo del CRUD, brechas y comportamiento verificado |
 | `historia_1/payloads.md` | Payloads y reglas de la historia 1 |
 | `historia_1/spec_study.md` | Estudio de especificaciones de `agora_mid` y comportamiento del CRUD (sección 9) |
 | `registro-proveedores/avances-y-lecciones.md` | Patrones del registro de proveedores usados como referencia |
 | `esquemas/agora_cotizaciones.dbml` | Modelo del CRUD de cotizaciones |
-| `plans/` | Planes que se van a ejecutar. Cada plan tiene su carpeta; no se listan en este registro |
 
 ## 5. Reglas que aplican siempre
 

@@ -40,7 +40,7 @@ confundir los formularios del cliente con endpoints uno-a-uno.
   catálogos y códigos; parametría pertenece a su servicio propietario.
 - [#49 — MID, primera fase](https://github.com/udistrital/agora_documentacion/issues/49):
   issue antigua, sigue abierta por error administrativo. Su cuerpo describe el
-  repositorio `cotizaciones_mid`, que ya no es el destino. Su alcance (borrador,
+  repositorio `cotizaciones_mid`, que es el destino vigente desde el 11 de diciembre de 2026. Su alcance (borrador,
   lectura/listado, publicación y sugerencia de proveedores) es solo referencia.
   No es un compromiso de la primera historia. Su cuerpo no prueba que esos
   endpoints estén integrados: un comentario posterior
@@ -165,7 +165,7 @@ Para cada fila del inventario, completar una ficha con:
 ## Pasos de trabajo y puertas de salida
 
 1. **Fijar repositorio y baseline.** Registrar en #83 que el destino es
-   `udistrital/agora_mid`; confirmar rama/PR integrado y la versión de
+   `udistrital/cotizaciones_mid`; confirmar rama/PR integrado y la versión de
    `cotizaciones_crud` cuyo OpenAPI se usará.
 2. **Crear matriz de trazabilidad.** Por cada operación, anotar pantalla/rol,
    regla de negocio, método+ruta propuesta, DTO, tablas escritas/leídas,

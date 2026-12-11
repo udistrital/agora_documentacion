@@ -2,7 +2,7 @@
 
 ## Alineación con el change (11 de diciembre)
 
-Este documento describe el diseño inicial de #93. La fuente de verdad es el change de OpenSpec `registro-items-solicitud` en `cotizaciones_mid:openspec/changes/registro-items-solicitud/`, que refleja la implementación. Lo que cambió:
+Este documento describe el diseño inicial de #93. La fuente de verdad es el change de OpenSpec `registro-items-solicitud` en `cotizaciones_mid:openspec/changes/archive/2026-12-11-registro-items-solicitud/`, que refleja la implementación. Lo que cambió:
 
 **Decisiones superadas** (se conservan abajo solo como historia):
 
@@ -22,13 +22,13 @@ Este documento describe el diseño inicial de #93. La fuente de verdad es el cha
 
 **Riesgo conocido aceptado:** si el POST falla después de inactivar la relación anterior, la versión queda sin ese ítem hasta un reintento. Ver `Risks / Trade-offs` del change.
 
-**Estado (11 de diciembre):** grupos 1 a 12 del change implementados, con pruebas en verde y verificación en vivo. Pendientes: corrección de #92 (grupo 13) y migración de `tipo_registro` (grupo 14).
+**Estado (11 de diciembre):** change completo, con 36 de 36 tareas, pruebas en verde y verificación en vivo. El máximo de identificadores (grupo 13) y la corrección de #92 (grupo 14) se verificaron ese día. `tipo_registro` quedó como valor libre (grupo 15). El change está archivado.
 
 ---
 
 ## Diseño inicial (historia)
 
-> **Referencia.** La fuente de verdad de #93 es el change de OpenSpec `registro-items-solicitud` en `cotizaciones_mid:openspec/changes/registro-items-solicitud/`. Este documento queda como referencia y puede contener decisiones ya superadas.
+> **Referencia.** La fuente de verdad de #93 es el change de OpenSpec `registro-items-solicitud` en `cotizaciones_mid:openspec/changes/archive/2026-12-11-registro-items-solicitud/`. Este documento queda como referencia y puede contener decisiones ya superadas.
 
 ## Context
 
@@ -120,7 +120,7 @@ El `hist_mst` se lee justo antes del PUT.
 - `Cantidad`: mayor que cero, con hasta 12 dígitos enteros y 2 decimales.
 - `DetSolicitudCotizacionId`: entero positivo, obligatorio en el POST.
 
-**D9. `RegistroManual` desde configuración.** Los valores de `tipo_registro` siguen el mismo patrón que D12. Se definen en `.env.example` y se cargan en `conf/app.conf`. Son provisionales.
+**D9. `RegistroManual` desde configuración. (Superada el 11 de diciembre.)** `tipo_registro` es un valor libre del CRUD: `REGISTRO_MANUAL` para el registro manual y `CARGUE_MASIVO` para el cargue masivo, como constantes del código. Ya no se leen de configuración ni de Parámetros. El texto original queda como historial.
 
 ```
 # PROVISIONAL: valores de tipo_registro hasta definir los definitivos.

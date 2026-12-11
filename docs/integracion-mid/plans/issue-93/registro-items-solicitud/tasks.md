@@ -1,6 +1,6 @@
 # Tasks
 
-> **Referencia.** La fuente de verdad de #93 es el change de OpenSpec `registro-items-solicitud` en `cotizaciones_mid:openspec/changes/registro-items-solicitud/`. Este documento queda como referencia y puede contener decisiones ya superadas.
+> **Referencia.** La fuente de verdad de #93 es el change de OpenSpec `registro-items-solicitud` en `cotizaciones_mid:openspec/changes/archive/2026-12-11-registro-items-solicitud/`. Este documento queda como referencia y puede contener decisiones ya superadas.
 
 Los cambios se hacen en `cotizaciones_mid`, en la rama de trabajo `feature/issue-93/items-solicitud` (HEAD `5d9ad1f` antes de los cambios de #93). Los endpoints del CRUD se consumen sin cambios.
 
