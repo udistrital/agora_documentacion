@@ -80,6 +80,8 @@ Reglas que el MF debe respetar:
 | `iconoNota`, `valorUnitarioTecho` | No existen en el MID | No se envían ni se muestran desde el MID. |
 | `DetSolicitudCotizacionId` | `DetSolicitudCotizacionId` | `MaxDetSolicitudCotizacionId + 1`, sección 3. |
 
+Decisión pendiente: la tabla de esta sección pide resolver los ids de tipo por código en Parámetros, pero el grupo 2.1 de `tasks.md` fija 8213 y 8214 en código. El MID ya los resuelve por código en `cotizaciones_mid:services/clasificacion.go`. El código del MF usa las constantes de `tasks.md` (`TIPO_BIEN_SERVICIO_MID`). Hay que decidir cuál enfoque se usa antes del commit.
+
 Brecha conocida: el MID valida `UnidadMedidaId` solo por existencia y estado activo en Parámetros. No valida el tipo de parámetro. Se acepta porque el formulario solo ofrece ids del catálogo `U_COMERCIO`.
 
 ## 7. Cliente HTTP
@@ -91,17 +93,19 @@ Brecha conocida: el MID valida `UnidadMedidaId` solo por existencia y estado act
 
 ## 8. Lectura en la pestaña "Ítems"
 
-- La pestaña muestra los ítems de la versión `hist_mst_id` que el asistente guardó en la fila del listado (`mid.versionId`).
+- La pestaña muestra los ítems de la versión `hist_mst_id`. El id llega en `Solicitud.mid.versionId`, campo que el asistente agrega a la fila del listado al crear el borrador. Esa fila se copia al detalle sin cambios.
 - Fuente: `GET /v1/solicitud/{hist_mst_id}/detalle`, a través de `SolicitudItemsMidService`.
 - El resolver sigue resolviendo la solicitud desde `SolicitudesService`. Los ítems se piden aparte, sin cambiar el contrato de `obtenerPorId` de las demás pestañas.
-- Sin `hist_mst_id`, la pestaña muestra su estado vacío y no llama al MID.
+- Sin `hist_mst_id`, la pestaña muestra su estado vacío y no llama al MID. Las solicitudes de demostración sin versión ya no muestran ítems simulados.
+- Un error de carga (por ejemplo, 502) muestra un mensaje en la pestaña; no hay reintento automático.
 
 ## 9. Escritura en el paso 3
 
 - Cada alta, edición o baja escribe en el MID de inmediato. No hay ítems locales.
 - Si la versión no tiene `hist_mst_id` (borrador sin guardar por primera vez), la acción no llama al MID y muestra una ventana de error que indica guardar el borrador primero.
 - Cada escritura exitosa actualiza la tabla con la respuesta del MID.
-- El modo de registro masivo queda deshabilitado en esta entrega.
+- El modo de registro masivo queda deshabilitado en esta entrega. Un borrador guardado en modo masivo se restaura en modo individual.
+- Al entrar al paso 3 con versión, la lista se reemplaza por la que devuelve el MID. Así los identificadores de la tabla son los del MID y las ediciones y bajas pueden enviarse. El asistente pasa la versión al paso con la entrada `versionId`.
 
 ## 10. Errores
 
@@ -114,6 +118,8 @@ Brecha conocida: el MID valida `UnidadMedidaId` solo por existencia y estado act
 | Sin respuesta de red | Tratar como resultado desconocido. Recargar la lista antes de reintentar. |
 
 Riesgo aceptado el 10 de diciembre: si un `POST` reemplaza un ítem y la creación del nuevo falla, la versión queda sin ese ítem hasta un reintento.
+
+Un error de escritura muestra un solo aviso. Si además falla la recarga de la lista, el aviso incluye que tampoco fue posible recargarla. Así el resultado desconocido no queda reemplazado por otro aviso.
 
 Reintento tras `502` o error de red en un `POST`: el ítem pudo crearse. El MF recarga la lista de la versión antes de reintentar. Si la lista contiene un ítem con el `DetSolicitudCotizacionId` del intento, el MF no reenvía el `POST`. Si no lo contiene, el MF reenvía el `POST` con el mismo identificador. El MID inactiva la relación activa que tenga ese identificador en la versión y crea la nueva, así que la versión queda con una sola relación activa para ese identificador.
 

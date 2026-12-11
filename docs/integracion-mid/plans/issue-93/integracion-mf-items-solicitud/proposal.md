@@ -27,7 +27,7 @@ Excluido:
 
 ## Identificadores
 
-- En el MF, el identificador de la versión se llama `mst_id`. En el MID es `hist_mst_solicitud_cotizacion.id`, y es el `{id}` de `/v1/solicitud/{id}/detalle`.
+- En el MF, el identificador de la versión se llama `hist_mst_id`. En el MID es `hist_mst_solicitud_cotizacion.id`, y es el `{id}` de `/v1/solicitud/{id}/detalle`. `mst_id` es la solicitud raíz.
 - Cada ítem usa `hist_det_solicitud_cotizacion.id` como `{detalleId}`.
 - `DetSolicitudCotizacionId` es el identificador local del ítem dentro de la solicitud. Lo asigna el MF, según la decisión del 9 de diciembre.
 

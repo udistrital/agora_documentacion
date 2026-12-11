@@ -10,11 +10,11 @@ Define cómo el MF `gestion_cotizaciones_mf` lee y escribe los ítems de una ver
 
 ### Requisito: Lectura de ítems de la versión
 
-El MF SHALL mostrar en la pestaña "Ítems" los ítems activos de la versión identificada por `mst_id`, tomados de `GET /v1/solicitud/{id}/detalle`.
+El MF SHALL mostrar en la pestaña "Ítems" los ítems activos de la versión identificada por `hist_mst_id`, tomados de `GET /v1/solicitud/{id}/detalle`.
 
 #### Escenario: Versión con ítems
 
-- **CUANDO** la pestaña se abre con un `mst_id` que tiene ítems activos
+- **CUANDO** la pestaña se abre con un `hist_mst_id` que tiene ítems activos
 - **ENTONCES** la pestaña muestra esos ítems con su `Nombre`, `Descripcion`, tipo, `UnidadMedidaId` resuelto a su nombre, y `Cantidad`
 
 #### Escenario: Versión sin ítems
@@ -24,12 +24,12 @@ El MF SHALL mostrar en la pestaña "Ítems" los ítems activos de la versión id
 
 #### Escenario: Solicitud sin versión
 
-- **CUANDO** la solicitud no tiene `mst_id`
+- **CUANDO** la solicitud no tiene `hist_mst_id`
 - **ENTONCES** la pestaña muestra su estado vacío y no llama al MID
 
 ### Requisito: Registro de un ítem
 
-El MF SHALL enviar `POST /v1/solicitud/{id}/detalle` al agregar un ítem en el paso 3, cuando la versión tiene `mst_id`.
+El MF SHALL enviar `POST /v1/solicitud/{id}/detalle` al agregar un ítem en el paso 3, cuando la versión tiene `hist_mst_id`.
 
 #### Escenario: Registro exitoso
 

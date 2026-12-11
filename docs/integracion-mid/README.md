@@ -216,7 +216,15 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 - **Sin ítems locales.** Cada alta, edición o baja escribe en el MID. Si la versión no tiene `hist_mst_id`, se muestra una ventana de error.
 - **Clasificación.** El formulario no envía ni usa la clasificación del MID. Calcula su resumen con `resumirItems`.
 - **Unidad de medida.** El formulario consume `U_COMERCIO` directo de Parámetros. El MID no valida el tipo de parámetro de `UnidadMedidaId`; se acepta como brecha.
-- **Cargue masivo.** Deshabilitado en esta entrega.
+- **Cargue masivo.** Deshabilitado en esta entrega. Un borrador guardado en modo masivo se restaura en modo individual.
+- **Pestaña Ítems.** Lee los ítems del MID con `Solicitud.mid.versionId`. Sin versión muestra el estado vacío. Las solicitudes de demostración sin versión ya no muestran ítems simulados.
+- **Identificador de versión en el listado.** El asistente agrega `mid: { versionId, solicitudId }` a la fila del listado al crear el borrador. Sin ese campo, la pestaña no puede cargar ítems.
+- **Paso 3 con versión.** Al entrar, la lista se reemplaza por la del MID. Las escrituras de ítems exigen versión; sin ella, el paso pide guardar el borrador.
+- **Verificación en vivo de la API (11 de diciembre).** Altas, edición, baja, máximo de identificadores, 400, 404, 409 y 502 contra el MID en 8084 y el CRUD en 8085. Se restauraron los registros. Registro en `commentarios/verificacion/verificacion_11-12-2026-03.md`. La verificación en la interfaz (grupo 9.2 a 9.5 del plan) quedó exitosa el mismo día, con una corrección de 9.5 (ver el registro).
+- **Verificación en la interfaz (11 de diciembre).** Flujo completo, borrador sin guardar, bloqueo 409 y dependencia caída exitosos. El registro está en `commentarios/verificacion/verificacion_11-12-2026-03.md`. En la prueba de dependencia caída se corrigió un defecto: un error de red seguido de una recarga fallida mostraba un solo aviso ("Lista no disponible") y perdía el de "Resultado desconocido". Ahora se muestra un solo aviso con el resultado.
+- **Pendiente de diseño: botones deshabilitados.** Los botones del paso 3 quedan deshabilitados en un 409, pero no tienen estilo visible.
+- **Identidad del usuario en el detalle (decisión del 11 de diciembre).** La auditoría de las solicitudes ya la resolvió otro equipo, así que no se refactoriza. El detalle (ítems) sigue ese mismo patrón. Las tablas `hist_det_solicitud_cotizacion` y `rel_hist_mst_det_solicitud_cotizacion` tienen `usuario_creacion_id` y `usuario_modificacion_id`, pero hoy quedan vacías: el cuerpo de alta y de edición del MID no tiene esos campos. Pendiente: definir cómo llega el usuario en la baja, porque `DELETE` no tiene cuerpo. Requiere un change propio en `cotizaciones_mid`, y el ajuste correspondiente en el MF.
+- **Decisión pendiente: ids de tipo.** `tasks.md` del plan del MF fija `TipoBienServicioId` 8213 y 8214 en código. El diseño pide resolverlos por código en Parámetros, como ya hace el MID. Hay que decidir antes del commit del MF.
 
 ## Decisiones del 10 de diciembre (ítems de la solicitud, #93)
 
@@ -307,7 +315,10 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 - [Estudio de specs de agora_mid para la historia 1](historia_1/spec_study.md)
 - [Plan de ítems de la solicitud, #93 (referencia; la fuente de verdad es el change de OpenSpec `cotizaciones_mid:openspec/changes/registro-items-solicitud/`)](plans/issue-93/registro-items-solicitud/tasks.md)
 - [Verificación en vivo del 10 de diciembre (grupos 1, 2, 6 a 8 y 9 a 11 de #93)](commentarios/verificacion/verificacion_10-12-2026.md)
-- [Verificación final del 11 de diciembre (grupo 12 de #93: suite y verificación en vivo)](commentarios/verificacion/verificacion_11-12-2026.md)
+- [Verificación final del 11 de diciembre (grupo 12 de #93: suite y verificación en vivo)](commentarios/verificacion/verificacion_11-12-2026-01.md)
+- [Verificación de servicios y puertos del 11 de diciembre, y grupos 13 a 15 del MID](commentarios/verificacion/verificacion_11-12-2026-02.md)
+- [Verificación en vivo de la API de ítems del MF, con restauración (11 de diciembre)](commentarios/verificacion/verificacion_11-12-2026-03.md)
+- [Plan de ítems de la solicitud en el MF, #93 (`gestion_cotizaciones_mf`)](plans/issue-93/integracion-mf-items-solicitud/tasks.md)
 
 ## Secuencia de lectura recomendada
 

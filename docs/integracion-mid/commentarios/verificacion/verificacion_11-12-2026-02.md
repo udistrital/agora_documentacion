@@ -139,3 +139,22 @@ Se verificó en vivo el arranque sin variables de registro y el registro de un �
 | Base `hist_det_solicitud_cotizacion.tipo_registro` del ítem | `REGISTRO_MANUAL` | `REGISTRO_MANUAL` |
 
 Restauración: se borraron en una transacción el ítem, su relación, el historial, la versión y el maestro. Los conteos de las cinco tablas volvieron a 0 filas.
+
+### Verificación en vivo tras la resolución del merge en `issue-93`
+
+Se compiló el árbol resuelto del merge (rama `feature/issue-93/items-solicitud`, con #92 integrado) y se levantó en 8094 contra el CRUD local en 8085. Parámetros respondió 200.
+
+| Prueba | Esperado | Obtenido |
+|---|---|---|
+| Ítem nuevo con `TipoRegistro` | `REGISTRO_MANUAL` | `REGISTRO_MANUAL` |
+| `DELETE` de un ítem | 200 | 200 |
+| `GET` de la recarga | 200 | 200 |
+| `MaxDetSolicitudCotizacionId` con el ítem 7 eliminado | 7 | 7 |
+| `GET` de una versión no vigente | 200 | 200 |
+| `PUT` de una versión no vigente | 200 | 200, `RegistroActual` conservado en `false` |
+| `MaxDetSolicitudCotizacionId` con ítem de otra versión | 9 | 9 |
+| `GET` de una versión inactiva | 404 | 404 |
+| `PUT` de una versión inactiva | 404 | 404 |
+| `GET` de un `{id}` inexistente | 404 | 404 |
+
+Resultado: 10 de 10 comprobaciones. Los registros creados se borraron en una transacción y los conteos de las cinco tablas volvieron a 0 filas.
