@@ -207,17 +207,46 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 | Tabla `documento` y tabla de rompimiento con solicitudes/cotizaciones; metadatos en `gestor_documental` | Acordado, pendiente de implementar |
 | Tabla `documentos_requeridos` asociada a `mst_solicitud_cotizacion`, con bandera obligatorio/complementario y descripción | Acordado, pendiente de implementar |
 
+## Decisiones del 10 de diciembre (ítems de la solicitud, #93)
+
+- **Escrituras de ítems.** Se escribe en toda versión en estado Borrador, incluida una modificación propuesta (`RegistroActual=false`). Una escritura sobre una versión que no está en Borrador responde 409. Precisa la decisión del 9 de diciembre sobre la versión vigente.
+- **Base de #93.** `cotizaciones_mid:feature/issue-93/items-solicitud`, HEAD `5d9ad1f`. Incluye los commits de #92 (`eea768f`, `a54e84e`, `5d9ad1f`). La rama `feature/issue-92/primeros-endpoints-solicitud-cotizacion` apunta al mismo commit.
+- **Corrección de #92 fuera de #93.** La corrección de `RegistroActual` y el control de concurrencia de #92 se definen como comportamiento en la spec `solicitud-cotizacion`, pero no se implementan en #93. Pertenecen a otro desarrollador. Se implementan en una etapa posterior, después de verificar el comportamiento con los encargados de #92.
+- **Clasificación `tipo_bien_servicio_id`.** #92 no la controla: rechaza el campo en la entrada y reenvía el valor almacenado. El cálculo está implementado en #93 (`cotizaciones_mid:services/clasificacion.go`). Los valores son los de `TIP_NEC_COT` (issue #90, comentario del 9 de diciembre): `BIEN` 8213, `SERVICIO` 8214 y `BIENES_SERVICIOS` 8215. Se resuelven por código en Parámetros desde el inicio.
+- **Concurrencia.** Antes de escribir `hist_mst`, el MID compara `FechaModificacion`. Si cambió, relee y reintenta una vez. Si vuelve a cambiar, responde 409. Queda una ventana pequeña entre la comparación y el PUT, porque el CRUD no evalúa la condición en la base.
+- **Límite de tiempo por llamada al CRUD.** Trabajo futuro. Hoy una llamada lenta solo se cancela si el cliente cierra la conexión.
+- **Obligatoriedad de `Nombre` y `Descripcion`.** Ambos son obligatorios en el alta y en la edición de un ítem: ausentes, nulos, vacíos o solo con espacios responden 400 sin consultar el CRUD. El CRUD los declara como columnas `NOT NULL` que no pueden estar vacías.
+- **`tipo_registro` como texto.** El CRUD declara `tipo_registro` como `text`, así que el MID envía `"1"` y no `1`. Cualquier cambio de tipo requiere ajustar el envío y el contrato con el MF.
+- **Riesgo conocido: ítem retirado si falla el registro.** Si un `POST` con un `DetSolicitudCotizacionId` ya presente inactiva la relación anterior y después falla la creación del ítem nuevo, la versión queda sin ese ítem hasta que el MF reintente. Se aceptó como riesgo conocido y está en `design.md`.
+- **`tipo_registro` provisional.** `RegistroManual` (1) y `RegistroCargueMasivo` (2) siguen provisionales. El último grupo de tareas de #93 los migra a valores reales, después de la validación final.
+- **Puerto del CRUD local.** El `.env.example` del MID define `COTIZACIONES_CRUD_SERVICE=http://localhost:8082/v1`. El usuario indicó 8085 como valor esperado, y el CRUD local de cotizaciones usa 8085 en su `.env`. Hay que corregir el archivo antes de la verificación en vivo del grupo 12.
+- **Documentos requeridos de #96.** No forman parte de #93. Los trabaja otro responsable. La rama `feature/96-documentos-requeridos` no compila en su HEAD `869be47` (ver la sección del 9 de diciembre).
+- **Estado de #93.** La fuente de verdad es el change de OpenSpec `registro-items-solicitud` en `cotizaciones_mid:openspec/changes/registro-items-solicitud/`. El plan de `plans/issue-93/registro-items-solicitud/` queda como referencia. Grupos 1 a 12 completos, con pruebas en verde y verificación en vivo: 27 de 33 tareas. Quedan la corrección de #92 (13, condicionada a verificar con sus encargados) y la migración de `tipo_registro` (14).
+- **Commits.** La propuesta de 5 commits está en `docs`. El commit de la propuesta del change ya existe en `cotizaciones_mid` (`4449c6a`). Existe también el commit `2eb0043` con los grupos 6 a 8 (autor `MrPocketMonsters`, 10 de diciembre, 23:48); su origen no está confirmado por el usuario. Los grupos 9 a 11 no tienen commit. Cada commit nuevo requiere dos confirmaciones separadas.
+
+### Hallazgos verificados el 10 de diciembre
+
+- Parámetros de pruebas responde en vivo. `TIP_NEC_COT` (Id 223) contiene `BIEN` (8213), `SERVICIO` (8214) y `BIENES_SERVICIOS` (8215). El resolvedor del MID devuelve esos Ids. Registro en `commentarios/verificacion/verificacion_10-12-2026.md`.
+- El CRUD responde `[{}]` cuando una lista no tiene registros. Los services nuevos descartan esos registros vacíos, como ya hacía el resolvedor de parámetros.
+- El `cotizaciones_crud` local responde en `localhost:8085` y conecta a `cotizaciones_db`. Se levantó para la verificación desde un binario compilado fuera de su repositorio.
+- Verificación en vivo de los grupos 6 a 11 (registro en `commentarios/verificacion/verificacion_10-12-2026.md`):
+  - El `POST` fallaba con 502 porque `hist_det.mst_solicitud_cotizacion_id` es `NOT NULL` y el MID no lo enviaba. El CRUD lo exige como objeto `{"Id": n}`. Corregido, y ahora el registro responde 201.
+  - El CRUD rechaza el registro con 400 cuando falla la validación de columnas. El MID lo traduce a 502, como indica el diseño.
+  - Registro, listado, reemplazo por `DetSolicitudCotizacionId`, recálculo de la clasificación (bien, servicio y mixta), edición sin crear filas, borrado lógico, ítem compartido entre dos versiones, 409 fuera de Borrador y reintentos con 404 se comportan como se diseñó.
+  - Las dependencias caídas (Parámetros y CRUD) responden 502 sin escribir.
+  - No se reprodujo en vivo el reintento de un `POST` cuyo resultado fue desconocido. Lo cubren las pruebas con CRUD simulado.
+
 ## Decisiones del 9 de diciembre (control de versiones y modificaciones)
 
 - **Estados de la solicitud.** Borrador: los cambios se guardan en los mismos registros, sin historial nuevo. Enviado: se puede abrir una modificación. Modificación en Borrador: se crea una `hist_mst_solicitud_cotizacion` nueva. Solo cuando un detalle se modifica en esa modificación se crea un `hist_det_solicitud_cotizacion` nuevo, y las modificaciones posteriores de ese detalle actualizan ese mismo registro hasta que la modificación se acepta. Debe haber como máximo un `hist_det` por detalle y un `hist_mst` por maestro en cada modificación.
 - **Identificadores de versión.** Los endpoints que operan sobre el contenido versionado usan los ids de historial: `hist_mst_solicitud_cotizacion.id` para la versión y `hist_det_solicitud_cotizacion.id` para el detalle. `mst_solicitud_cotizacion.id` y `det_solicitud_cotizacion_id` no van en la ruta. El `det_solicitud_cotizacion_id` viaja en el cuerpo, lo asigna el MF y no tiene llave foránea. Aplica a los endpoints de ítems de #93 (`plans/issue-93/registro-items-solicitud/`).
-- **Lectura y escritura por versión.** Se puede leer cualquier versión de la solicitud. Las escrituras se hacen solo sobre la versión vigente en Borrador (por confirmar en la integración de #93).
+- **Lectura y escritura por versión.** Se puede leer cualquier versión de la solicitud. Las escrituras se hacen por versión, en Borrador (superado el 10 de diciembre: todo lo que está en Borrador se escribe, incluidas las modificaciones; ver la sección del 10 de diciembre).
 - **Creación de una modificación (fuera de #93).** Al crear una `hist_mst` nueva se generan `rel_hist_mst_det_solicitud_cotizacion` hacia todos los detalles existentes de la versión de origen. Esta creación no está en #93.
 - **Dos modificaciones abiertas.** En la planeación se habló de permitir dos modificaciones abiertas al mismo tiempo. No está decidido. Si se permite, la regla de un `hist_det` por detalle y por versión se debe revisar.
 - **Identificadores de ítem.** `det_solicitud_cotizacion_id` es un incremental local de cada solicitud. Lo asigna el MF como el máximo de los identificadores existentes de la solicitud, incluidos los inactivos y los de todas sus versiones, más 1. Se repite entre solicitudes, así que el MID no valida unicidad global. Dentro de una versión, la unicidad se verifica al consultarla.
 - **Documentos requeridos y de la solicitud (recomendación, no decidida).** `documento_requerido` (issue #96) y `rel_mst_solicitud_cotizacion_documento` cuelgan de `mst_solicitud_cotizacion`, y la relación se mantiene. La recomendación es cambiar la URL con la que el MID gestiona los documentos, para que no se confunda con las rutas de versión de la solicitud (`/v1/solicitud/{id}`, con `hist_mst_solicitud_cotizacion.id`). Por ejemplo: `documento/solicitud/{idSolicitud}[/{idDocumento}]`, donde `idSolicitud` sea `mst_solicitud_cotizacion.id`. Esto requiere cambiar las rutas de #96 y su integración con el MF. No requiere cambios en la base de datos ni en el CRUD.
-- **Asignación de `tipo_registro`.** Claves `RegistroManual` y `RegistroCargueMasivo` en `conf/app.conf` de `cotizaciones_mid`, con valores provisionales. El cargue masivo está previsto para el siguiente sprint.
-- **Base de #93.** Los ítems de la solicitud se implementan sobre `cotizaciones_mid:feature/issue-92/primeros-endpoints-solicitud-cotizacion` (`e621bcd`), porque la solicitud de #92 es prerrequisito. Antes de implementar #93, #92 cambia `GET` y `PUT /v1/solicitud/:id` para recibir `hist_mst_solicitud_cotizacion.id`, como el resto de las rutas de versión. Los documentos requeridos de #96 son paralelos y no son base de #93.
+- **Asignación de `tipo_registro`.** Claves `RegistroManual` y `RegistroCargueMasivo` en `conf/app.conf` de `cotizaciones_mid`, con valores provisionales. El cargue masivo está previsto para el siguiente sprint. (Precisado el 10 de diciembre: las claves se cargan desde variables de `.env.example`, con los valores 1 y 2 como provisionales, y se migran al final de #93.)
+- **Base de #93.** Los ítems de la solicitud se implementan sobre `cotizaciones_mid:feature/issue-92/primeros-endpoints-solicitud-cotizacion` (`e621bcd`), porque la solicitud de #92 es prerrequisito. Antes de implementar #93, #92 cambia `GET` y `PUT /v1/solicitud/:id` para recibir `hist_mst_solicitud_cotizacion.id`, como el resto de las rutas de versión. Los documentos requeridos de #96 son paralelos y no son base de #93. (Superado el 10 de diciembre: la base es `feature/issue-93/items-solicitud` en `5d9ad1f`, que ya incluye el cambio de identificadores de #92. La corrección de `RegistroActual` queda fuera de #93.)
 
 ## Decisiones de planeación (30/11/2026)
 
@@ -265,6 +294,9 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 - [Modelo del CRUD, tablas y brechas](cotizaciones/modelo-y-alcance.md)
 - [Avances y patrones de los endpoints de proveedores](registro-proveedores/avances-y-lecciones.md)
 - [Estudio de specs de agora_mid para la historia 1](historia_1/spec_study.md)
+- [Plan de ítems de la solicitud, #93 (referencia; la fuente de verdad es el change de OpenSpec `cotizaciones_mid:openspec/changes/registro-items-solicitud/`)](plans/issue-93/registro-items-solicitud/tasks.md)
+- [Verificación en vivo del 10 de diciembre (grupos 1, 2, 6 a 8 y 9 a 11 de #93)](commentarios/verificacion/verificacion_10-12-2026.md)
+- [Verificación final del 11 de diciembre (grupo 12 de #93: suite y verificación en vivo)](commentarios/verificacion/verificacion_11-12-2026.md)
 
 ## Secuencia de lectura recomendada
 
