@@ -267,16 +267,18 @@ Estos resultados son advertencias de calidad/completitud de la matriz y del mode
 
 ## 11. Estado de los scripts de esta rama
 
-La rama contiene siete paquetes bajo `migrations/cotizaciones/`, cada uno con cuatro archivos (`01_insert.sql`, `02_rollback.sql`, `03_verification.sql` y `README.md`), para un total de 28 archivos.
+La rama contiene siete paquetes bajo `migrations/parametrics/`, cada uno con cuatro archivos (`01_insert.sql`, `02_rollback.sql`, `03_verification.sql` y `README.md`), para un total de 28 archivos.
+
+La reorganización de la estructura trasladó los siete paquetes a `migrations/parametrics/`. Además, se actualizaron los nombres `tipo-bien-servicio` a `tipo-necesidad` y `estados-solicitud` a `estado-solicitud-cotizacion`. Los otros cinco paquetes conservaron sus nombres.
 
 La revisión de su contenido identifica:
 
-- `tipo-bien-servicio`: scripts de inserción, rollback y verificación implementados. Cuenta con pruebas locales de primera ejecución, segunda ejecución y rollback.
-- `estados-solicitud`: scripts de inserción, rollback y verificación implementados. Cuenta con pruebas locales transaccionales de primera ejecución, segunda ejecución, verificación y rollback.
+- `tipo-necesidad` (anteriormente `tipo-bien-servicio`): scripts de inserción, rollback y verificación implementados. Cuenta con pruebas locales documentadas de primera ejecución, segunda ejecución y rollback.
+- `estado-solicitud-cotizacion` (anteriormente `estados-solicitud`): scripts de inserción, rollback y verificación implementados. Cuenta con pruebas locales documentadas de primera ejecución, segunda ejecución, verificación y rollback.
 - `condicion-pago`: inserción y rollback documentados como no aplicables para evitar duplicar el catálogo de la Issue #41; incluye verificación de solo lectura. Se ejecutaron siete controles en una base local, en un escenario donde el catálogo no estaba presente.
 - `estados-historial-solicitud`, `medio-pago`, `metodo-seleccion` y `resultado-decision`: conservan archivos SQL como plantillas pendientes de definiciones funcionales y técnicas confirmadas.
 
-Las pruebas realizadas corresponden exclusivamente a escenarios locales. No acreditan disponibilidad ni validación en ambientes institucionales. Los valores propuestos para `estados-solicitud` continúan pendientes de aprobación funcional.
+Las pruebas realizadas corresponden exclusivamente a escenarios locales. No acreditan disponibilidad ni validación en ambientes institucionales. Los valores propuestos para `estado-solicitud-cotizacion` continúan pendientes de aprobación funcional.
 
 Por tanto, la existencia de scripts no implica que todos los criterios de aceptación estén cumplidos. Los cuatro paquetes pendientes no deben completarse mediante códigos, IDs o valores inferidos. Se requiere confirmar por catálogo su código institucional, valores funcionales, tipo y área de parámetro, así como la estrategia segura para identificar los registros creados por cada migración.
 
@@ -297,7 +299,7 @@ Por tanto, la existencia de scripts no implica que todos los criterios de acepta
 | Resultado de decisión | Por validar | Aprobar valores y reglas funcionales. |
 | Estado de envío de notificación | Alcance por confirmar | Confirmar si pertenece a esta entrega o a una historia posterior. |
 
-**Conclusión:** el análisis de modelo y matrices permite identificar doce referencias técnicas de Cotizaciones a `parametros.parametro`, pero no aporta por sí solo los códigos y valores necesarios para construir INSERT seguros. De las siete carpetas SQL actuales, `tipo-bien-servicio` y `estados-solicitud` contienen operaciones SQL; las otras cinco permanecen como plantillas sin implementación. La existencia de operaciones no acredita por sí sola aprobación funcional ni ejecución satisfactoria de todos los criterios de aceptación. La issue no puede declararse técnicamente terminada ni sus criterios de ejecución/idempotencia marcados como cumplidos hasta implementar y probar los scripts con definiciones funcionales confirmadas.
+**Conclusión:** el análisis de modelo y matrices permite identificar doce referencias técnicas de Cotizaciones a `parametros.parametro`, pero no aporta por sí solo los códigos y valores necesarios para construir INSERT seguros. De las siete carpetas SQL actuales, `tipo-necesidad` y `estado-solicitud-cotizacion` contienen operaciones SQL; las otras cinco permanecen como plantillas sin implementación. La existencia de operaciones no acredita por sí sola aprobación funcional ni ejecución satisfactoria de todos los criterios de aceptación. La issue no puede declararse técnicamente terminada ni sus criterios de ejecución/idempotencia marcados como cumplidos hasta implementar y probar los scripts con definiciones funcionales confirmadas.
 
 ## 13. Revisión técnica de los paquetes operativos
 
@@ -315,6 +317,8 @@ Los dos INSERT siguen una estructura equivalente:
 Las validaciones preventivas del área y del tipo detectan colisiones entre nombre y código y duplicidades preexistentes.
 
 La revisión posterior confirmó que ambos INSERT incorporan validaciones preventivas de identidad para los valores del catálogo. Estas validaciones detectan coincidencias parciales por código o nombre y duplicidades, y generan excepciones ante conflictos.
+
+Después de las pruebas locales documentadas se incorporaron tres ajustes adicionales en los INSERT para exigir la identidad del área `Gestión de Cotizaciones` mediante su nombre y el código `COTIZACIONES`: uno en `estado-solicitud-cotizacion` y dos en `tipo-necesidad`. Estos cambios son posteriores a las pruebas descritas; por tanto, deben repetirse las pruebas PostgreSQL de primera ejecución, segunda ejecución, verificación y rollback que correspondan antes de considerar validadas las versiones actuales.
 
 La inserción final conserva condiciones `NOT EXISTS` para evitar insertar valores ya existentes con identidad coincidente.
 

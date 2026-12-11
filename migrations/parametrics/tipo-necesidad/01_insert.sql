@@ -99,6 +99,7 @@ SELECT 'Tipo de necesidad',
        a.id
 FROM parametros.area_tipo a
 WHERE a.nombre = 'Gestión de Cotizaciones'
+  AND a.codigo_abreviacion = 'COTIZACIONES'
   AND NOT EXISTS (
       SELECT 1 FROM parametros.tipo_parametro t
       WHERE t.area_tipo_id = a.id
@@ -181,7 +182,9 @@ FROM (VALUES
     ('SERVICIO', 'Servicio', 'Necesidad asociada a un servicio.', 2),
     ('BIENES_SERVICIOS', 'Bienes y servicios', 'Necesidad que combina bienes y servicios.', 3)
 ) AS v(codigo_abreviacion, nombre, descripcion, numero_orden)
-JOIN parametros.area_tipo a ON a.nombre = 'Gestión de Cotizaciones'
+JOIN parametros.area_tipo a
+  ON a.nombre = 'Gestión de Cotizaciones'
+ AND a.codigo_abreviacion = 'COTIZACIONES'
 JOIN parametros.tipo_parametro t
   ON t.area_tipo_id = a.id
  AND t.codigo_abreviacion = 'TIP_NEC_COT'

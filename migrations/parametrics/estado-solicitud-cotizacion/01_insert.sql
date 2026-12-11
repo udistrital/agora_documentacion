@@ -193,7 +193,9 @@ FROM (VALUES
     ('DESIERTA', 'Desierta', 'Proceso sin selección de oferta. Hipótesis del modelo #32.', 8),
     ('CANCELADA', 'Cancelada', 'Solicitud cancelada según reglas de negocio. Hipótesis #32.', 9)
 ) AS v(codigo_abreviacion, nombre, descripcion, numero_orden)
-JOIN parametros.area_tipo a ON a.nombre = 'Gestión de Cotizaciones'
+JOIN parametros.area_tipo a
+  ON a.nombre = 'Gestión de Cotizaciones'
+ AND a.codigo_abreviacion = 'COTIZACIONES'
 JOIN parametros.tipo_parametro t
   ON t.area_tipo_id = a.id
  AND t.codigo_abreviacion = 'EST_SOL_COT'

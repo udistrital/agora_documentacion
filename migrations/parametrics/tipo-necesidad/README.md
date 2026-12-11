@@ -1,4 +1,4 @@
-# Tipo de bien o servicio — Issue #86
+# Tipo de necesidad — Issue #86
 
 ## 1. Catálogo identificado
 
@@ -73,7 +73,7 @@ No acreditan disponibilidad en el ambiente institucional ni en producción.
 
 Archivo ejecutado:
 
-`migrations/cotizaciones/tipo-bien-servicio/01_insert.sql`
+`migrations/parametrics/tipo-necesidad/01_insert.sql`
 
 Resultado:
 
@@ -89,7 +89,7 @@ La transacción terminó correctamente con `COMMIT`.
 
 Archivo ejecutado:
 
-`migrations/cotizaciones/tipo-bien-servicio/03_verification.sql`
+`migrations/parametrics/tipo-necesidad/03_verification.sql`
 
 Resultados de identidad:
 
@@ -118,7 +118,7 @@ Validaciones adicionales:
 
 Se ejecutó nuevamente:
 
-`migrations/cotizaciones/tipo-bien-servicio/01_insert.sql`
+`migrations/parametrics/tipo-necesidad/01_insert.sql`
 
 Resultado:
 
@@ -139,7 +139,7 @@ No se realizó prueba de concurrencia.
 
 Se ejecutó:
 
-`migrations/cotizaciones/tipo-bien-servicio/02_rollback.sql`
+`migrations/parametrics/tipo-necesidad/02_rollback.sql`
 
 Resultado:
 

@@ -44,7 +44,7 @@ El detalle de las correspondencias y observaciones se encuentra en `inventario-p
 
 ### 4.1 Tipo de bien o servicio
 
-Directorio: `migrations/cotizaciones/tipo-bien-servicio/`
+Directorio: `migrations/parametrics/tipo-necesidad/`
 
 Archivos:
 - `01_insert.sql`
@@ -65,7 +65,7 @@ La correspondencia de detalle utiliza `BIEN` y `SERVICIO`. El tercer valor se co
 
 ### 4.2 Estados de solicitud
 
-Directorio: `migrations/cotizaciones/estados-solicitud/`
+Directorio: `migrations/parametrics/estado-solicitud-cotizacion/`
 
 Archivos:
 - `01_insert.sql`
@@ -85,7 +85,7 @@ Estos valores tienen carácter propuesto y están pendientes de aprobación func
 
 ### 5.1 Método de selección
 
-Directorio: `migrations/cotizaciones/metodo-seleccion/`
+Directorio: `migrations/parametrics/metodo-seleccion/`
 
 Se identificó la relación entre `forma_seleccion` y `metodo_seleccion_id`.
 
@@ -98,7 +98,7 @@ No constituyen una lista definitiva aprobada. No se implementa una inserción de
 
 ### 5.2 Condición o forma de pago
 
-Directorio: `migrations/cotizaciones/condicion-pago/`
+Directorio: `migrations/parametrics/condicion-pago/`
 
 La matriz relaciona `tipo_condicion` con `forma_pago.tipo_forma_pago_id`. `TIP_FOR_PAG_COT`, documentado en la Issue #41, es candidato de reutilización para contraentrega y pagos parciales. No se debe confundir este catálogo con el medio de pago ni crear una parametrización duplicada.
 
@@ -106,13 +106,13 @@ El paquete declara `01_insert.sql` y `02_rollback.sql` como NO APLICA. Su `03_ve
 
 ### 5.3 Medio de pago
 
-Directorio: `migrations/cotizaciones/medio-pago/`
+Directorio: `migrations/parametrics/medio-pago/`
 
 Se identifica como una referencia independiente de la condición de pago. Debe verificarse la fuente institucional y la correspondencia con `core.medio_pago`, antes de definir códigos o registros.
 
 ### 5.4 Otros catálogos
 
-Los directorios `migrations/cotizaciones/estados-historial-solicitud/` y `migrations/cotizaciones/resultado-decision/` requieren validación de sus valores funcionales y correspondencias institucionales antes de implementar inserciones definitivas.
+Los directorios `migrations/parametrics/estados-historial-solicitud/` y `migrations/parametrics/resultado-decision/` requieren validación de sus valores funcionales y correspondencias institucionales antes de implementar inserciones definitivas.
 
 La reutilización de CIIU, tipo de contrato, unidad de medida y Núcleo Básico también requiere verificar la equivalencia de los catálogos existentes.
 
