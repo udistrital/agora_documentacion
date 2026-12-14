@@ -1,0 +1,12 @@
+-- Issue #86 - Cotizaciones
+-- Catálogo: metodo-seleccion
+-- Tipo de script: ROLLBACK
+-- Estado: plantilla pendiente de validación funcional e institucional.
+--
+-- TODO:
+-- 1. Confirmar el catálogo y sus valores con las fuentes funcionales.
+-- 2. Consultar los registros existentes en Parámetros.
+-- 3. Implementar el script sin depender de IDs fijos.
+-- 4. Documentar las validaciones y evidencias.
+--
+-- No ejecutar: plantilla sin implementación.

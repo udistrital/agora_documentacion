@@ -1,0 +1,19 @@
+-- =============================================================================
+-- Issue   : #86 - Cotizaciones
+-- Paquete : condicion-pago
+-- Estado  : NO APLICA
+--
+-- Issue #86 no crea registros para el catálogo TIP_FOR_PAG_COT.
+-- Por tanto, este paquete no tiene registros propios que revertir.
+--
+-- ADVERTENCIA:
+-- No ejecutar el rollback de la Issue #41 desde este paquete.
+-- Dicho rollback puede eliminar registros pertenecientes a la semilla
+-- original de la Issue #41.
+--
+-- Este archivo se conserva por uniformidad estructural del paquete.
+-- No contiene operaciones DELETE ni otras modificaciones.
+--
+-- Referencia:
+-- docs/tipo-forma-pago/02_rollback_tipo_forma_pago.sql
+-- =============================================================================
