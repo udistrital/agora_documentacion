@@ -84,6 +84,30 @@ El modelo extendido de la Issue #73 define el campo:
 
 La referencia apunta a `parametros.parametro.id`.
 
+### Historial de estados (`estado_hist_id`)
+
+El historial de estados de la solicitud no tiene catálogo propio: usa este
+mismo catálogo. Por eso se eliminó el paquete `estados-historial-solicitud/`
+de la Issue #86, que tenía tres plantillas sin implementar y un README que
+dejaba abierta esa pregunta. Su contenido queda en el historial de `main`.
+
+Sustento:
+
+- `cotizaciones_crud` (`develop`, `database/agora_cotizaciones.sql`): la
+  tabla `hist_mst_solicitud_cotizacion_estado_hist` guarda
+  `responsable_tercero_id`, `justificacion` y `estado_hist_id`, obligatorios.
+- `cotizaciones_mid` (`feature/96-documentos-requeridos`,
+  `services/solicitud.go`): al crear la solicitud registra en
+  `EstadoHistId` el id de `BORRADOR` resuelto en `EST_SOL_COT`.
+- Issue #111 (comentarios del 14 y 15 de diciembre): cada cambio de estado
+  actualiza `estado_id` de la versión vigente y agrega un registro al
+  historial con el estado nuevo, tomado de `EST_SOL_COT`.
+- Issue #32 (c6, c8 y c11): "Historial de estados de la solicitud. Una fila
+  por cambio de estado", con el estado en Parámetros.
+
+`estado_id` es el estado vigente de la versión; `estado_hist_id` guarda cada
+cambio. Ambos usan los mismos ids.
+
 ## 2. Fuente de los scripts
 
 Los scripts de este paquete se derivan de los entregables de la Issue #41 (su contenido anterior queda en el historial de `main`; hoy esos archivos contienen la versión única):
