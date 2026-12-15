@@ -1,5 +1,81 @@
 # Estados de solicitud de cotización — Issue #86
 
+## Versión única del catálogo
+
+Al integrar la rama con `main`, esta carpeta tenía dos versiones de los
+scripts: la de la Issue #41 (ya ejecutada en el ambiente de pruebas) y la
+de la Issue #86. Se deja una sola versión, con los nombres de la Issue #41
+y la lógica de la Issue #86:
+
+- `01_insert_estado_solicitud_cotizacion.sql`
+- `02_rollback_estado_solicitud_cotizacion.sql`
+- `03_verificacion_estado_solicitud_cotizacion.sql`
+
+Cambios frente a la versión de la Issue #86:
+
+- La marca de procedencia es `[Semilla: issue #41]`, la que tienen los
+  registros cargados en pruebas. Con la marca `#86` la verificación los
+  reportaba como ajenos y el rollback no podía revertirlos.
+- Los valores y descripciones son los de la Issue #41, idénticos a los
+  cargados en pruebas.
+- Se fija `SET client_encoding TO 'UTF8'` (depuración de la Issue #82, D6).
+
+Lo que aporta la lógica de la Issue #86 frente a la versión anterior de
+la Issue #41:
+
+- Valida la identidad de cada valor antes de insertar y se detiene ante
+  colisiones de código o nombre.
+- Exige el código del área, no solo su nombre.
+- El rollback se cancela si un parámetro tiene registros en
+  `parametro_periodo` o parámetros hijos, y nunca elimina el área
+  compartida `COTIZACIONES`.
+
+### Prueba de la versión única (2026-12-14)
+
+Base local desechable (PostgreSQL 17) cargada con la estructura y los
+catálogos de pruebas usados en el ensayo de la Issue #82.
+
+| Escenario | Resultado |
+|---|---|
+| Copia de pruebas: primera y segunda inserción | 0 registros nuevos; ids y totales sin cambios |
+| Copia de pruebas: verificación | 9 valores con marca `#41`, sin duplicados |
+| Base vacía: primera inserción | 1 área, 1 tipo y 9 parámetros |
+| Base vacía: segunda inserción | 0 registros nuevos |
+| Base vacía frente a pruebas | Nombres, códigos, orden y descripciones idénticos |
+| Rollback en la copia y en la vacía | Elimina los 9 parámetros y el tipo; conserva el área |
+| Rollback con un parámetro hijo | Se cancela sin borrar nada. La versión anterior de la Issue #41 sí borraba los nueve estados en ese caso |
+| Código igual con nombre distinto | El insert y el rollback se cancelan |
+
+Las pruebas de la Issue #86 descritas más abajo se hicieron con la versión
+anterior (marca `#86`) en la base local `parametros_issue41_test`.
+
+**Limitación:** el rollback solo revisa dependencias dentro de
+`parametros`. No puede ver las solicitudes de Cotizaciones que usan estos
+ids, porque están en otra base y sin llave foránea. Consumidores conocidos:
+
+- `cotizaciones.hist_mst_solicitud_cotizacion.estado_id`, obligatorio en
+  cada versión de la solicitud.
+- `cotizaciones.hist_mst_solicitud_cotizacion_estado_hist.estado_hist_id`,
+  historial de cambios de estado.
+- `cotizaciones_mid`, que resuelve los estados por código.
+- `gestion_cotizaciones_mf`, que traduce los códigos a sus estados internos.
+
+No ejecutar el rollback en un ambiente donde Cotizaciones ya tenga
+solicitudes. Antes, confirmar en la base de Cotizaciones, en solo lectura:
+
+```sql
+SELECT COUNT(*) FROM cotizaciones.hist_mst_solicitud_cotizacion
+WHERE estado_id IN (<ids de los nueve estados>);
+SELECT COUNT(*) FROM cotizaciones.hist_mst_solicitud_cotizacion_estado_hist
+WHERE estado_hist_id IN (<ids de los nueve estados>);
+```
+
+**Estado del catálogo:** esta versión deja en el repositorio los nueve
+estados que hoy están en pruebas, sin cambiarlos. La lista no coincide con
+el flujo de la Issue #34 ni con el acuerdo del 10 de diciembre (Issue #90);
+su ajuste está pendiente de decisión en la Issue #91 y se hará con un
+script aparte. Este insert no renombra ni inactiva estados.
+
 ## 1. Referencia del modelo
 
 El modelo extendido de la Issue #73 define el campo:
@@ -10,11 +86,11 @@ La referencia apunta a `parametros.parametro.id`.
 
 ## 2. Fuente de los scripts
 
-Los scripts de este paquete se derivan de los entregables de la Issue #41:
+Los scripts de este paquete se derivan de los entregables de la Issue #41 (su contenido anterior queda en el historial de `main`; hoy esos archivos contienen la versión única):
 
-- `docs/estado-solicitud-cotizacion/01_insert_estado_solicitud_cotizacion.sql`
-- `docs/estado-solicitud-cotizacion/02_rollback_estado_solicitud_cotizacion.sql`
-- `docs/estado-solicitud-cotizacion/03_verificacion_estado_solicitud_cotizacion.sql`
+- `migrations/parametrics/estado-solicitud-cotizacion/01_insert_estado_solicitud_cotizacion.sql`
+- `migrations/parametrics/estado-solicitud-cotizacion/02_rollback_estado_solicitud_cotizacion.sql`
+- `migrations/parametrics/estado-solicitud-cotizacion/03_verificacion_estado_solicitud_cotizacion.sql`
 
 Se incorporaron ajustes para la Issue #86:
 
@@ -49,11 +125,15 @@ Estos valores son una propuesta heredada de la Issue #41 y permanecen pendientes
 
 ## 4. Archivos del paquete
 
-- `01_insert.sql`: inserción idempotente de los valores propuestos.
-- `02_rollback.sql`: reversión controlada de los registros identificados con la marca de semilla.
-- `03_verification.sql`: verificación de los nueve valores esperados, su estado y posibles duplicados.
+- `01_insert_estado_solicitud_cotizacion.sql`: inserción idempotente de los valores propuestos.
+- `02_rollback_estado_solicitud_cotizacion.sql`: reversión controlada de los registros identificados con la marca de semilla.
+- `03_verificacion_estado_solicitud_cotizacion.sql`: verificación de los nueve valores esperados, su estado y posibles duplicados.
 
 ## 5. Estado de validación local
+
+Estas pruebas se hicieron con la versión anterior de la Issue #86
+(archivos `01_insert.sql`, `02_rollback.sql` y `03_verification.sql`,
+marca `[Semilla: issue #86 - EST_SOL_COT]`), reemplazada por la versión única.
 
 ### 5.1 Ambiente de pruebas
 

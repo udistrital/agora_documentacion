@@ -1,16 +1,19 @@
 SET client_encoding TO 'UTF8';
--- ========================================================================
--- Depuración #82 (2026-12-09). Solo se agregaron líneas; el contenido original queda intacto.
--- D6: se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen según la terminal.
--- ========================================================================
+-- =============================================================================
+-- Versión única del catálogo (Issue #86, consolidada con la Issue #41).
+-- Lógica de validación y reversión de la Issue #86 aplicada sobre la marca
+-- [Semilla: issue #41], que es la que tienen los registros ya cargados.
+-- Se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen (#82, D6).
+-- =============================================================================
 
 -- =============================================================================
 -- Script   : 01_insert_estado_solicitud_cotizacion.sql
--- Issue    : #41 - Creación de scripts SQL de los parámetros de Cotizaciones
+-- Issue    : #86 - Creación de scripts SQL de paramétricas de Cotizaciones
 -- Catálogo : Estado de solicitud de cotización
--- Fuente   : Issue #32, comentario “Modelo de datos propuesto”, catálogo estado_solicitud: BORRADOR, PUBLICADA, ABIERTA, CERRADA, EN_EVALUACION, SELECCIONADA, VALIDADA, DESIERTA, CANCELADA (hipótesis); issue #34, diagramas de estado y transiciones.
+-- Código   : EST_SOL_COT
+-- Fuente   : Issue #32 (modelo propuesto) e Issue #34 (diagramas de estado).
+-- Estado   : Valores propuestos, pendientes de aprobación funcional.
 -- Motor    : PostgreSQL | Esquema: parametros
--- Orden    : area_tipo -> tipo_parametro -> parametro
 -- Idempotente: sí; identifica registros mediante códigos de abreviación.
 -- =============================================================================
 BEGIN;
@@ -105,12 +108,74 @@ SELECT 'Estado de solicitud de cotización',
        a.id
 FROM parametros.area_tipo a
 WHERE a.nombre = 'Gestión de Cotizaciones'
+  AND a.codigo_abreviacion = 'COTIZACIONES'
   AND NOT EXISTS (
-      SELECT 1 FROM parametros.tipo_parametro t
+      SELECT 1
+      FROM parametros.tipo_parametro t
       WHERE t.area_tipo_id = a.id
-        AND (t.codigo_abreviacion = 'EST_SOL_COT'
-             OR t.nombre = 'Estado de solicitud de cotización')
+        AND t.codigo_abreviacion = 'EST_SOL_COT'
+        AND t.nombre = 'Estado de solicitud de cotización'
   );
+
+-- Validación preventiva de identidad de los nueve valores.
+-- Rechaza coincidencias parciales y registros duplicados.
+DO $$
+DECLARE
+    v RECORD;
+    coincidencias INTEGER;
+BEGIN
+    FOR v IN
+        SELECT *
+        FROM (VALUES
+            ('BORRADOR', 'Borrador'),
+            ('PUBLICADA', 'Publicada'),
+            ('ABIERTA', 'Abierta'),
+            ('CERRADA', 'Cerrada'),
+            ('EN_EVALUACION', 'En evaluación'),
+            ('SELECCIONADA', 'Seleccionada'),
+            ('VALIDADA', 'Validada'),
+            ('DESIERTA', 'Desierta'),
+            ('CANCELADA', 'Cancelada')
+        ) AS esperados(codigo, nombre)
+    LOOP
+        SELECT COUNT(*)
+        INTO coincidencias
+        FROM parametros.parametro p
+        JOIN parametros.tipo_parametro t
+          ON t.id = p.tipo_parametro_id
+        JOIN parametros.area_tipo a
+          ON a.id = t.area_tipo_id
+        WHERE a.nombre = 'Gestión de Cotizaciones'
+          AND a.codigo_abreviacion = 'COTIZACIONES'
+          AND t.codigo_abreviacion = 'EST_SOL_COT'
+          AND (
+              p.codigo_abreviacion = v.codigo
+              OR p.nombre = v.nombre
+          );
+
+        IF coincidencias > 1 THEN
+            RAISE EXCEPTION
+                'Registros duplicados para código % o nombre %.',
+                v.codigo, v.nombre;
+        ELSIF coincidencias = 1 AND NOT EXISTS (
+            SELECT 1
+            FROM parametros.parametro p
+            JOIN parametros.tipo_parametro t
+              ON t.id = p.tipo_parametro_id
+            JOIN parametros.area_tipo a
+              ON a.id = t.area_tipo_id
+            WHERE a.nombre = 'Gestión de Cotizaciones'
+              AND a.codigo_abreviacion = 'COTIZACIONES'
+              AND t.codigo_abreviacion = 'EST_SOL_COT'
+              AND p.codigo_abreviacion = v.codigo
+              AND p.nombre = v.nombre
+        ) THEN
+            RAISE EXCEPTION
+                'Conflicto de identidad para código % y nombre %.',
+                v.codigo, v.nombre;
+        END IF;
+    END LOOP;
+END $$;
 
 -- 3. Valores: solo se insertan los códigos que aún no existen en este tipo.
 INSERT INTO parametros.parametro
@@ -136,7 +201,9 @@ FROM (VALUES
     ('DESIERTA', 'Desierta', 'Proceso sin selección de oferta. Hipótesis del modelo #32.', 8),
     ('CANCELADA', 'Cancelada', 'Solicitud cancelada de acuerdo con reglas de negocio. Hipótesis del modelo #32.', 9)
 ) AS v(codigo_abreviacion, nombre, descripcion, numero_orden)
-JOIN parametros.area_tipo a ON a.nombre = 'Gestión de Cotizaciones'
+JOIN parametros.area_tipo a
+  ON a.nombre = 'Gestión de Cotizaciones'
+ AND a.codigo_abreviacion = 'COTIZACIONES'
 JOIN parametros.tipo_parametro t
   ON t.area_tipo_id = a.id
  AND t.codigo_abreviacion = 'EST_SOL_COT'
