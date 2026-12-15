@@ -1,17 +1,19 @@
 SET client_encoding TO 'UTF8';
--- ========================================================================
--- Depuración #82 (2026-12-09). Solo se agregaron líneas; el contenido original queda intacto.
--- D6: se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen según la terminal.
--- ========================================================================
+-- =============================================================================
+-- Versión única del catálogo (Issue #86, consolidada con la Issue #41).
+-- Lógica de validación y reversión de la Issue #86 aplicada sobre la marca
+-- [Semilla: issue #41], que es la que tienen los registros ya cargados.
+-- Se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen (#82, D6).
+-- =============================================================================
 
 -- =============================================================================
 -- Script   : 01_insert_tipo_necesidad.sql
--- Issue    : #41 - Creación de scripts SQL de los parámetros de Cotizaciones
--- Catálogo : Tipo de necesidad
--- Fuente   : Issue #32, comentario “Cotizaciones — atributos extraídos de los manuales de Ágora V1” (M5 p.38) y propuesta V2 (15-10-2026).
+-- Issue    : #86 - Creación de scripts SQL de los parámetros de Cotizaciones
+-- Catálogo : Tipo bien/servicio
+-- Fuente   : Modelo refinado de la Issue #73; catálogo TIP_NEC_COT de la Issue #41.
 -- Motor    : PostgreSQL | Esquema: parametros
 -- Orden    : area_tipo -> tipo_parametro -> parametro
--- Idempotente: sí; identifica registros mediante códigos de abreviación.
+-- Idempotente: sí; valida identidad mediante código y nombre.
 -- =============================================================================
 BEGIN;
 
@@ -105,6 +107,7 @@ SELECT 'Tipo de necesidad',
        a.id
 FROM parametros.area_tipo a
 WHERE a.nombre = 'Gestión de Cotizaciones'
+  AND a.codigo_abreviacion = 'COTIZACIONES'
   AND NOT EXISTS (
       SELECT 1 FROM parametros.tipo_parametro t
       WHERE t.area_tipo_id = a.id
@@ -112,7 +115,64 @@ WHERE a.nombre = 'Gestión de Cotizaciones'
              OR t.nombre = 'Tipo de necesidad')
   );
 
--- 3. Valores: solo se insertan los códigos que aún no existen en este tipo.
+-- 3. Validación preventiva de identidad de los valores del catálogo.
+-- Rechaza colisiones parciales y registros duplicados por código o nombre.
+DO $$
+DECLARE
+    v_tipo_id INTEGER;
+    v_tipo_count INTEGER;
+    v_valor RECORD;
+    v_coincidencias INTEGER;
+    v_coincidencias_exactas INTEGER;
+BEGIN
+    SELECT COUNT(*), MIN(t.id)
+      INTO v_tipo_count, v_tipo_id
+    FROM parametros.tipo_parametro t
+    JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
+    WHERE a.nombre = 'Gestión de Cotizaciones'
+      AND a.codigo_abreviacion = 'COTIZACIONES'
+      AND t.codigo_abreviacion = 'TIP_NEC_COT';
+
+    IF v_tipo_count <> 1 THEN
+        RAISE EXCEPTION
+            'Se esperaba exactamente un tipo TIP_NEC_COT y se encontraron %.',
+            v_tipo_count;
+    END IF;
+
+    FOR v_valor IN
+        SELECT *
+        FROM (VALUES
+            ('BIEN', 'Bien'),
+            ('SERVICIO', 'Servicio'),
+            ('BIENES_SERVICIOS', 'Bienes y servicios')
+        ) AS esperado(codigo, nombre)
+    LOOP
+        SELECT COUNT(*),
+               COUNT(*) FILTER (
+                   WHERE p.codigo_abreviacion = v_valor.codigo
+                     AND p.nombre = v_valor.nombre
+               )
+          INTO v_coincidencias, v_coincidencias_exactas
+        FROM parametros.parametro p
+        WHERE p.tipo_parametro_id = v_tipo_id
+          AND (
+              p.codigo_abreviacion = v_valor.codigo
+              OR p.nombre = v_valor.nombre
+          );
+
+        IF v_coincidencias > 1 THEN
+            RAISE EXCEPTION
+                'Hay varias filas coincidentes para el parámetro código % y nombre %.',
+                v_valor.codigo, v_valor.nombre;
+        ELSIF v_coincidencias = 1 AND v_coincidencias_exactas <> 1 THEN
+            RAISE EXCEPTION
+                'Conflicto de identidad para el parámetro código % y nombre %.',
+                v_valor.codigo, v_valor.nombre;
+        END IF;
+    END LOOP;
+END $$;
+
+-- 4. Inserción de valores: solo se insertan los códigos que aún no existen en este tipo.
 INSERT INTO parametros.parametro
     (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
      fecha_creacion, fecha_modificacion, tipo_parametro_id, parametro_padre_id)
@@ -130,7 +190,9 @@ FROM (VALUES
     ('SERVICIO', 'Servicio', 'Necesidad asociada a un servicio.', 2),
     ('BIENES_SERVICIOS', 'Bienes y servicios', 'Necesidad que combina bienes y servicios.', 3)
 ) AS v(codigo_abreviacion, nombre, descripcion, numero_orden)
-JOIN parametros.area_tipo a ON a.nombre = 'Gestión de Cotizaciones'
+JOIN parametros.area_tipo a
+  ON a.nombre = 'Gestión de Cotizaciones'
+ AND a.codigo_abreviacion = 'COTIZACIONES'
 JOIN parametros.tipo_parametro t
   ON t.area_tipo_id = a.id
  AND t.codigo_abreviacion = 'TIP_NEC_COT'
