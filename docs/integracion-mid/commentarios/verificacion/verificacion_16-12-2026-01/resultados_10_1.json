@@ -1,0 +1,328 @@
+[
+  {
+    "archivo": "test_01_valido_completo.xlsx",
+    "http_obtenido": 201,
+    "http_esperado": 201,
+    "correctos_idx": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "creados_esperados": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "erroneos": [],
+    "erroneos_esperados": [],
+    "segundos": 1.8,
+    "ok": true,
+    "mensaje": "Ítems cargados desde la plantilla"
+  },
+  {
+    "archivo": "test_02_unidad_fuera_catalogo.xlsx",
+    "http_obtenido": 206,
+    "http_esperado": 206,
+    "correctos_idx": [
+      3
+    ],
+    "creados_esperados": [
+      3
+    ],
+    "erroneos": [
+      [
+        4,
+        "valor no encontrado en el catálogo"
+      ],
+      [
+        5,
+        "valor no encontrado en el catálogo"
+      ]
+    ],
+    "erroneos_esperados": [
+      [
+        4,
+        "valor no encontrado en el catálogo"
+      ],
+      [
+        5,
+        "valor no encontrado en el catálogo"
+      ]
+    ],
+    "segundos": 0.318,
+    "ok": true,
+    "mensaje": "Cargue procesado con filas rechazadas"
+  },
+  {
+    "archivo": "test_03_normalizacion.xlsx",
+    "http_obtenido": 201,
+    "http_esperado": 201,
+    "correctos_idx": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "creados_esperados": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "erroneos": [],
+    "erroneos_esperados": [],
+    "segundos": 0.213,
+    "ok": true,
+    "mensaje": "Ítems cargados desde la plantilla"
+  },
+  {
+    "archivo": "test_04_nombre_y_descripcion.xlsx",
+    "http_obtenido": 206,
+    "http_esperado": 206,
+    "correctos_idx": [
+      5,
+      6
+    ],
+    "creados_esperados": [
+      5,
+      6
+    ],
+    "erroneos": [
+      [
+        3,
+        "nombre obligatorio"
+      ],
+      [
+        4,
+        "descripción de al menos 15 caracteres"
+      ],
+      [
+        7,
+        "nombre obligatorio"
+      ],
+      [
+        8,
+        "nombre de más de 300 caracteres"
+      ]
+    ],
+    "erroneos_esperados": [
+      [
+        3,
+        "nombre obligatorio"
+      ],
+      [
+        4,
+        "descripción de al menos 15 caracteres"
+      ],
+      [
+        7,
+        "nombre obligatorio"
+      ],
+      [
+        8,
+        "nombre de más de 300 caracteres"
+      ]
+    ],
+    "segundos": 0.22,
+    "ok": true,
+    "mensaje": "Cargue procesado con filas rechazadas"
+  },
+  {
+    "archivo": "test_05_cantidad_formatos_validos.xlsx",
+    "http_obtenido": 201,
+    "http_esperado": 201,
+    "correctos_idx": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "creados_esperados": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "erroneos": [],
+    "erroneos_esperados": [],
+    "segundos": 0.329,
+    "ok": true,
+    "mensaje": "Ítems cargados desde la plantilla"
+  },
+  {
+    "archivo": "test_06_cantidad_invalida.xlsx",
+    "http_obtenido": 206,
+    "http_esperado": 206,
+    "correctos_idx": [],
+    "creados_esperados": [],
+    "erroneos": [
+      [
+        3,
+        "cantidad no válida"
+      ],
+      [
+        4,
+        "cantidad no válida"
+      ],
+      [
+        5,
+        "cantidad no válida"
+      ],
+      [
+        6,
+        "cantidad no válida"
+      ],
+      [
+        7,
+        "cantidad no válida"
+      ],
+      [
+        8,
+        "cantidad no válida"
+      ],
+      [
+        9,
+        "cantidad no válida"
+      ],
+      [
+        10,
+        "cantidad no válida"
+      ]
+    ],
+    "erroneos_esperados": [
+      [
+        3,
+        "cantidad no válida"
+      ],
+      [
+        4,
+        "cantidad no válida"
+      ],
+      [
+        5,
+        "cantidad no válida"
+      ],
+      [
+        6,
+        "cantidad no válida"
+      ],
+      [
+        7,
+        "cantidad no válida"
+      ],
+      [
+        8,
+        "cantidad no válida"
+      ],
+      [
+        9,
+        "cantidad no válida"
+      ],
+      [
+        10,
+        "cantidad no válida"
+      ]
+    ],
+    "segundos": 0.171,
+    "ok": true,
+    "mensaje": "Cargue procesado con filas rechazadas"
+  },
+  {
+    "archivo": "test_07_tipo_no_permitido.xlsx",
+    "http_obtenido": 206,
+    "http_esperado": 206,
+    "correctos_idx": [
+      5
+    ],
+    "creados_esperados": [
+      5
+    ],
+    "erroneos": [
+      [
+        3,
+        "tipo no permitido para un ítem"
+      ],
+      [
+        4,
+        "tipo no permitido para un ítem"
+      ]
+    ],
+    "erroneos_esperados": [
+      [
+        3,
+        "tipo no permitido para un ítem"
+      ],
+      [
+        4,
+        "tipo no permitido para un ítem"
+      ]
+    ],
+    "segundos": 0.229,
+    "ok": true,
+    "mensaje": "Cargue procesado con filas rechazadas"
+  },
+  {
+    "archivo": "test_08_falta_columna_unidad.xlsx",
+    "http_obtenido": 400,
+    "http_esperado": 400,
+    "correctos_idx": [],
+    "creados_esperados": [],
+    "erroneos": [],
+    "erroneos_esperados": [],
+    "segundos": 0.001,
+    "ok": true,
+    "mensaje": "Faltan columnas en la plantilla: Unidad"
+  },
+  {
+    "archivo": "test_09_sin_filas_de_datos.xlsx",
+    "http_obtenido": 400,
+    "http_esperado": 400,
+    "correctos_idx": [],
+    "creados_esperados": [],
+    "erroneos": [],
+    "erroneos_esperados": [],
+    "segundos": 0.001,
+    "ok": true,
+    "mensaje": "La plantilla no tiene filas de datos"
+  },
+  {
+    "archivo": "test_10_no_es_xlsx.xlsx",
+    "http_obtenido": 400,
+    "http_esperado": 400,
+    "correctos_idx": [],
+    "creados_esperados": [],
+    "erroneos": [],
+    "erroneos_esperados": [],
+    "segundos": 0.001,
+    "ok": true,
+    "mensaje": "El archivo no es una plantilla de Excel legible"
+  },
+  {
+    "archivo": "test_11_filas_vacias_y_encabezado_en_fila_3.xlsx",
+    "http_obtenido": 201,
+    "http_esperado": 201,
+    "correctos_idx": [
+      4,
+      6
+    ],
+    "creados_esperados": [
+      4,
+      6
+    ],
+    "erroneos": [],
+    "erroneos_esperados": [],
+    "segundos": 0.228,
+    "ok": true,
+    "mensaje": "Ítems cargados desde la plantilla"
+  }
+]

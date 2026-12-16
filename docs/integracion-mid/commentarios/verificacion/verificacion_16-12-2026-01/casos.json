@@ -1,0 +1,235 @@
+[
+  {
+    "archivo": "test_01_valido_completo.xlsx",
+    "descripcion": "Dos bienes y dos servicios válidos. Servicios con unidades de tiempo.",
+    "http": 201,
+    "creados": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "rechazados": []
+  },
+  {
+    "archivo": "test_02_unidad_fuera_catalogo.xlsx",
+    "descripcion": "Unidades que no existen en U_COMERCIO: QUILO en un bien y METRO en un servicio.",
+    "http": 206,
+    "creados": [
+      3
+    ],
+    "rechazados": [
+      {
+        "Idx": 4,
+        "Error": "valor no encontrado en el catálogo"
+      },
+      {
+        "Idx": 5,
+        "Error": "valor no encontrado en el catálogo"
+      }
+    ]
+  },
+  {
+    "archivo": "test_03_normalizacion.xlsx",
+    "descripcion": "Tipo en minúsculas y mayúsculas; unidades con espacios extra y sin tildes.",
+    "http": 201,
+    "creados": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "rechazados": []
+  },
+  {
+    "archivo": "test_04_nombre_y_descripcion.xlsx",
+    "descripcion": "Nombre vacío, descripción de 14 caracteres, descripción de 15, nombre fuera de catálogo, nombre con solo espacios y nombre de 301 caracteres.",
+    "http": 206,
+    "creados": [
+      5,
+      6
+    ],
+    "rechazados": [
+      {
+        "Idx": 3,
+        "Error": "nombre obligatorio"
+      },
+      {
+        "Idx": 4,
+        "Error": "descripción de al menos 15 caracteres"
+      },
+      {
+        "Idx": 7,
+        "Error": "nombre obligatorio"
+      },
+      {
+        "Idx": 8,
+        "Error": "nombre de más de 300 caracteres"
+      }
+    ]
+  },
+  {
+    "archivo": "test_05_cantidad_formatos_validos.xlsx",
+    "descripcion": "Formatos de cantidad aceptados: espacios, coma decimal, punto de tres dígitos, redondeo, numérico, decimal numérico y 12 dígitos enteros.",
+    "http": 201,
+    "creados": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "rechazados": []
+  },
+  {
+    "archivo": "test_06_cantidad_invalida.xlsx",
+    "descripcion": "Dos separadores decimales, letras, redondeo a cero, cero, negativo, 13 dígitos enteros, celda vacía y tres separadores.",
+    "http": 206,
+    "creados": [],
+    "rechazados": [
+      {
+        "Idx": 3,
+        "Error": "cantidad no válida"
+      },
+      {
+        "Idx": 4,
+        "Error": "cantidad no válida"
+      },
+      {
+        "Idx": 5,
+        "Error": "cantidad no válida"
+      },
+      {
+        "Idx": 6,
+        "Error": "cantidad no válida"
+      },
+      {
+        "Idx": 7,
+        "Error": "cantidad no válida"
+      },
+      {
+        "Idx": 8,
+        "Error": "cantidad no válida"
+      },
+      {
+        "Idx": 9,
+        "Error": "cantidad no válida"
+      },
+      {
+        "Idx": 10,
+        "Error": "cantidad no válida"
+      }
+    ]
+  },
+  {
+    "archivo": "test_07_tipo_no_permitido.xlsx",
+    "descripcion": "Tipo 'Bienes y servicios' y tipo 'Producto' rechazados; un bien válido.",
+    "http": 206,
+    "creados": [
+      5
+    ],
+    "rechazados": [
+      {
+        "Idx": 3,
+        "Error": "tipo no permitido para un ítem"
+      },
+      {
+        "Idx": 4,
+        "Error": "tipo no permitido para un ítem"
+      }
+    ]
+  },
+  {
+    "archivo": "test_08_falta_columna_unidad.xlsx",
+    "descripcion": "El encabezado no tiene la columna Unidad.",
+    "http": 400,
+    "creados": [],
+    "rechazados": [],
+    "error": "columnas faltantes: Unidad"
+  },
+  {
+    "archivo": "test_09_sin_filas_de_datos.xlsx",
+    "descripcion": "Encabezado sin ninguna fila de datos.",
+    "http": 400,
+    "creados": [],
+    "rechazados": []
+  },
+  {
+    "archivo": "test_10_no_es_xlsx.xlsx",
+    "descripcion": "Texto plano con extensión xlsx. Se escribe como bytes, no como libro.",
+    "http": 400,
+    "creados": [],
+    "rechazados": []
+  },
+  {
+    "archivo": "test_11_filas_vacias_y_encabezado_en_fila_3.xlsx",
+    "descripcion": "Encabezado en la fila 3, fila vacía antes del primer dato y entre datos.",
+    "http": 201,
+    "creados": [
+      4,
+      6
+    ],
+    "rechazados": []
+  },
+  {
+    "archivo": "test_12_lote_50_filas.xlsx",
+    "descripcion": "50 filas válidas (25 bienes y 25 servicios) para medir el tiempo del lote.",
+    "http": 201,
+    "creados": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52
+    ],
+    "rechazados": []
+  }
+]

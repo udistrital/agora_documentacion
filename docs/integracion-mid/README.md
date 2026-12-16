@@ -208,11 +208,12 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 
 ## Decisiones del 15 de diciembre (cargue masivo de ítems, #110)
 
-- **Alcance.** Cambios solo en `cotizaciones_mid` y `gestion_cotizaciones_mf`. El CRUD no cambia. Change del MID: `cotizaciones_mid:openspec/changes/cargue-masivo-items-solicitud/`, que describe la ruta con serverless y se actualiza al concretar la implementación. Plan del MF sin spec: `plans/issue-110/cargue-masivo-mf/`, también pendiente de actualización.
+- **Alcance.** Cambios solo en `cotizaciones_mid` y `gestion_cotizaciones_mf`. El CRUD no cambia. Change del MID: `cotizaciones_mid:openspec/changes/cargue-masivo-items-solicitud/`, que se actualizó el 16 de diciembre para el procesamiento local (ver las decisiones siguientes). Plan del MF sin spec: `plans/issue-110/cargue-masivo-mf/`, también pendiente de actualización.
 - **Procesamiento local en el MID (decisión del 16 de diciembre).** El MID lee el xlsx y procesa las filas en la misma petición. No usa el serverless `cargue_archivo_mid_serverless`. Razones, que se suman: la plantilla tiene un título sobre el encabezado y el serverless exige el encabezado en la fila 1; el serverless no ve el `Tipo` al validar la `Unidad` ni puede normalizar nombres de catálogo; descarta el motivo por fila y los identificadores de los ítems; no interpreta la coma decimal; añade una llamada HTTP por fila dentro de una cadena con límites propios; y expone un endpoint de fila a toda la VPN. Ver `D1` del change del MID.
+- **Errores y reintentos (16 de diciembre).** Una fila cuya escritura falla va a `Erróneos` y el lote sigue. La relación del ítem con la versión consulta antes de cada reintento si ya existe, y se reintenta hasta tres intentos en total. El ítem no se reintenta. El registro en `cargue_masivo` se reintenta hasta tres intentos en total; si fallan, el MID responde `502` con el resumen completo. No hay cambios en el esquema del CRUD: el resultado se guarda en la columna `respuesta`. Ver D9 del change del MID.
 - **Llamada síncrona.** El MF muestra un spinner que bloquea el portal. No hay polling. Se asume el límite por defecto de 29 s de API Gateway en la ruta MF→MID. Ese supuesto no está verificado: la prueba dedicada en EC2 queda fuera de alcance por ahora. `plans/issue-110/limite-tiempo-serverless.md` documenta el límite de la ruta anterior y se conserva como historial.
 - **Tope de filas.** Lo valida el MF con SheetJS, sobre la primera hoja, sin contar el título ni el encabezado. Su valor se fija después de medir el tiempo por fila en el procesamiento local.
-- **Plantilla.** Una hoja, con la columna `Tipo`. Conserva el título y el encabezado del ejemplo. El MID localiza la fila del encabezado.
+- **Plantilla.** Una hoja, con la columna `Tipo`. Conserva el título y el encabezado del ejemplo. Es demostrativa: el MID valida contra Parámetros, no contra sus valores. El MID localiza la fila del encabezado.
 - **Reglas de validación (cerradas el 16 de diciembre).**
   - `Tipo` y `Unidad`: comparación por nombre, sin distinguir mayúsculas ni tildes, y eliminando todos los espacios. Ningún otro signo se normaliza, así que `PALE-ESTIBA` no coincide con `PALE / ESTIBA`.
   - `Tipo`: solo `Bien` (8213) o `Servicio` (8214). `Bienes y servicios` se rechaza.
@@ -225,7 +226,9 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 - **Resultado en el portal (16 de diciembre).** El resultado del cargue se muestra en el portal, con la presentación de `plan_anual_auditoria_mf` (plan del MF, tarea 3.5). No hay reporte descargable.
 - **Formato de respuesta del cargue (16 de diciembre).** El MID devuelve y guarda `Correctos` y `Erróneos`, con la forma de `plan_anual_auditoria_mf`. Cada fila aceptada lleva `Idx` (fila de Excel, contando título y encabezado), `DetSolicitudCotizacionId` (el que ve el usuario en pantalla) y `HistDetSolicitudCotizacionId` (identificador del sistema). Cada fila rechazada lleva `Idx` y `Error`. La diferencia con Sísifo es que `Correctos` es una lista de objetos, no de números de fila.
 - **Pendientes (16 de diciembre).**
-  - Tope de filas: se fija después de medir el procesamiento local (tarea 10.3 del change del MID).
+  - Tope de filas: medido en el MID (50 filas en 0,81 s). El MF fija el valor.
+  - Respaldo en logs si el registro del lote falla. Solo sirve si los logs se conservan fuera del contenedor (pendiente de confirmar con infraestructura).
+  - Ítem creado cuya respuesta se pierde: se reporta como fallido y no tiene tratamiento (riesgo documentado en `design.md` del change).
   - Límite de 29 s de API Gateway en la ruta MF→MID: asumido, no verificado. Verificar con una prueba dedicada en EC2 queda fuera de alcance por ahora.
   - Cancelación por corte de tiempo: los controladores pasan el contexto de la petición al CRUD. Si la conexión se corta, el lote puede quedar a medias. Decisión pendiente sobre la política ante el corte (ver `design.md` del change del MID, sección Open Questions).
   - Biblioteca de xlsx: `github.com/xuri/excelize/v2` v2.11.1, licencia BSD-3-Clause, compatible con GPLv3 (decisión del 16 de diciembre).
@@ -358,7 +361,7 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 - [Plan de ítems de la solicitud en el MF, #93 (`gestion_cotizaciones_mf`)](plans/issue-93/integracion-mf-items-solicitud/tasks.md)
 - [Límite de 29 s de la llamada al serverless de cargue, #110](plans/issue-110/limite-tiempo-serverless.md)
 - [Cargue masivo de ítems en el MF, #110 (plan sin spec)](plans/issue-110/cargue-masivo-mf/tasks.md)
-- Cargue masivo de ítems en el MID, #110: `cotizaciones_mid:openspec/changes/cargue-masivo-items-solicitud/`
+- Cargue masivo de ítems en el MID, #110 (archivado el 16 de diciembre): `cotizaciones_mid:openspec/changes/archive/2026-12-16-cargue-masivo-items-solicitud/`
 
 ## Secuencia de lectura recomendada
 
