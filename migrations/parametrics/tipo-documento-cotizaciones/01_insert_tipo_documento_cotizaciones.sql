@@ -128,10 +128,7 @@ SELECT v.nombre,
 FROM (VALUES
     ('ESTUDIOS_PREVIOS', 'Estudios previos', 'Documento de estudios previos asociado a la solicitud.', 1),
     ('ANEXO_TECNICO', 'Anexo técnico', 'Anexo que contiene las especificaciones técnicas de la solicitud.', 2),
-    ('CDP', 'Certificado de disponibilidad presupuestal (CDP)', 'Certificado de disponibilidad presupuestal asociado a la solicitud.', 3),
-    ('DOC_INFOR', 'DOCUMENTACIÓN INFORMATIVA', 'Documentación informativa.', 4),
-    ('DOC_REQ', 'DOCUMENTACIÓN REQUERIDA', 'Documentación requerida.', 5),
-    ('DOC_COMP', 'DOCUMENTACIÓN COMPLEMENTARIA', 'Documentación complementaria.', 6)
+    ('CDP', 'Certificado de disponibilidad presupuestal (CDP)', 'Certificado de disponibilidad presupuestal asociado a la solicitud.', 3)
 ) AS v(codigo_abreviacion, nombre, descripcion, numero_orden)
 JOIN parametros.area_tipo a ON a.nombre = 'Gestión de Cotizaciones'
 JOIN parametros.tipo_parametro t
