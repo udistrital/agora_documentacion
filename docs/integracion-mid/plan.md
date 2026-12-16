@@ -7,7 +7,7 @@ Este documento describe cómo se implementará la lógica de negocio de Cotizaci
 ## 1. Alcance
 
 - **Dentro del alcance:** operaciones de negocio del MID para solicitudes de cotización, su composición sobre el CRUD de Cotizaciones y la integración del MF con esas operaciones.
-- **Fuera del alcance inicial del MID:** persona jurídica, envío y publicación a proveedores, sugerencia de proveedores y cargue masivo (decisión del 1 de diciembre). La lectura de catálogos y de necesidades la hace el MF. El MID consulta `parametros` solo para enriquecer campos.
+- **Fuera del alcance inicial del MID:** persona jurídica, envío y publicación a proveedores, sugerencia de proveedores (decisión del 1 de diciembre). El cargue masivo de ítems entra en la issue #110 (decisión del 15 de diciembre), con lectura local del archivo en el MID y sin serverless (decisión del 16 de diciembre; ver la sección del 15 de diciembre de `README.md`). La lectura de catálogos y de necesidades la hace el MF. El MID consulta `parametros` solo para enriquecer campos.
 - **Cambios de modelo del CRUD acordados (2 de diciembre), pendientes de implementar por el equipo del CRUD:** `hist_mst_solicitud_cotizacion` con todos los campos nullable excepto `estado` (que sigue `NOT NULL` e inicia en Borrador), campo autorreferencial a la versión en el histórico `mst`, tabla `documento` con tabla de rompimiento (metadatos en `gestor_documental`), y tabla `documentos_requeridos` asociada a `mst_solicitud_cotizacion` con bandera obligatorio/complementario y descripción. La historia 1 del MID depende de estos cambios.
 - **Pendiente de decisión:** subsanaciones, estudios de mercado y modificaciones completas. El modelo no tiene tablas para ellos.
 

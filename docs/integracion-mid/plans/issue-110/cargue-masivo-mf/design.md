@@ -1,0 +1,31 @@
+# Design: cargue masivo de ítems en el MF (issue 110)
+
+Ver `proposal.md` para el alcance.
+
+## Llamada al MID
+
+- Agregar un método a `SolicitudItemsMidService` (`services/solicitud-items-mid.service.ts`) que envíe `base64data`, `enlace_plantilla` y `UsuarioCreacionId` al endpoint de cargue. El `enlace_plantilla` es el enlace de la plantilla descargada, y el MID lo guarda sin validarlo (decisión del 16 de diciembre). El valor de `UsuarioCreacionId` es `persona_id`, obtenido con `UserService.getPersonaId()`.
+- Si `getPersonaId()` no devuelve un valor válido, no llamar al MID y mostrar el mismo aviso que usan las escrituras de ítems (ver `plans/issue-93/auditoria-usuario-items-y-botones-deshabilitados`).
+- El archivo se convierte a base64 sin el prefijo `data:`.
+- Mapear las respuestas: `201` muestra el resultado completo; `206` muestra el resultado con los tres estados de `plan_anual_auditoria_mf` (éxito, observaciones, fallido), con `DetSolicitudCotizacionId` para las filas aceptadas e `Idx` y `Error` para las rechazadas; `400` muestra el mensaje y no cambia la lista; `502` muestra "resultado no registrado" con el resumen; sin respuesta muestra "resultado desconocido".
+
+## Conteo de filas
+
+- Biblioteca: SheetJS (`xlsx`), la misma que usa `plan_anual_auditoria_mf`. La versión y la fuente de instalación se confirman antes de agregarla a `package.json`.
+- Contar sobre la primera hoja. La fila de encabezado se busca por nombre de columna (`Tipo`, `Nombre`, `Descripción`, `Unidad`, `Cantidad`) en las primeras 50 filas, igual que en el MID. Las filas anteriores al encabezado y las filas totalmente vacías no cuentan.
+- El tope se guarda como constante con comentario que indica su origen (medición del procesamiento local).
+
+## Spinner y bloqueo
+
+- Mientras la llamada está en curso, un overlay bloquea la interacción del portal. Un solo usuario usa la aplicación a la vez, por lo que no se bloquean ítems en el MID.
+
+## Vista de modificación
+
+- El cargue vive en el paso 3 del asistente (`asistente-solicitud.component.html`), que usa el mismo componente `<paso-items>` en creación y en edición. Los pasos 2 y 3 son editables en los dos modos de edición (`PASOS_EDICION_COMPLETA` y `PASOS_EDICION_RESTRINGIDA` en `reglas-edicion-solicitud.service.ts`), así que sin cambios el cargue aparecería en la modificación.
+- El asistente pasa `esEdicion` a `paso-items`, y el componente oculta el selector de modo de registro cuando esa entrada es verdadera.
+
+## Pendientes
+
+- Tope de filas: depende de la medición de la tarea 10.3 del change del MID.
+- Tiempo máximo entre MF y MID: se verifica en el despliegue, porque el MID procesa el archivo dentro de la petición.
+- Plantilla: bloquea la descarga.

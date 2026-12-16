@@ -50,7 +50,7 @@ el DDL.
 | `solicitud_cotizacion_actividad_economica` | Solicitud y `actividad_economica_id`. |
 | `solicitud_cotizacion_nucleo_basico` | Solicitud y `nucleo_basico_id`. |
 | `solicitud_cotizacion_especificacion_tecnica` | Solicitud y `enlace` UUID de documento. |
-| `cargue_masivo` | Snapshot de solicitud, enlace de plantilla, tercero que carga, total/aceptados/rechazados y JSON `respuesta`. |
+| `cargue_masivo` | Snapshot de solicitud, enlace de plantilla, tercero que carga, total/aceptados/rechazados y JSON `respuesta`. El MID lo escribe una sola vez al terminar el lote, sin estado intermedio. `respuesta` guarda números de fila, identificadores de los ítems creados y errores por fila (procesamiento local, decisión del 16 de diciembre). |
 | `rel_solicitud_cotizacion_proveedor` | Solicitud, `proveedor_id` y `notificacion_id` opcional; puente de invitación/proveedor. |
 | `notificacion` | Proveedor notificado, tercero notificador y estado de envío; no tiene vínculo directo obligatorio a una solicitud. |
 | `mst_cotizacion` | Raíz de la oferta vinculada a `rel_solicitud_cotizacion_proveedor`. |

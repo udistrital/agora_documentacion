@@ -206,9 +206,35 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 | Tabla `documento` y tabla de rompimiento con solicitudes/cotizaciones; metadatos en `gestor_documental` | Acordado, pendiente de implementar |
 | Tabla `documentos_requeridos` asociada a `mst_solicitud_cotizacion`, con bandera obligatorio/complementario y descripción | Acordado, pendiente de implementar |
 
+## Decisiones del 15 de diciembre (cargue masivo de ítems, #110)
+
+- **Alcance.** Cambios solo en `cotizaciones_mid` y `gestion_cotizaciones_mf`. El CRUD no cambia. Change del MID: `cotizaciones_mid:openspec/changes/cargue-masivo-items-solicitud/`, que describe la ruta con serverless y se actualiza al concretar la implementación. Plan del MF sin spec: `plans/issue-110/cargue-masivo-mf/`, también pendiente de actualización.
+- **Procesamiento local en el MID (decisión del 16 de diciembre).** El MID lee el xlsx y procesa las filas en la misma petición. No usa el serverless `cargue_archivo_mid_serverless`. Razones, que se suman: la plantilla tiene un título sobre el encabezado y el serverless exige el encabezado en la fila 1; el serverless no ve el `Tipo` al validar la `Unidad` ni puede normalizar nombres de catálogo; descarta el motivo por fila y los identificadores de los ítems; no interpreta la coma decimal; añade una llamada HTTP por fila dentro de una cadena con límites propios; y expone un endpoint de fila a toda la VPN. Ver `D1` del change del MID.
+- **Llamada síncrona.** El MF muestra un spinner que bloquea el portal. No hay polling. Se asume el límite por defecto de 29 s de API Gateway en la ruta MF→MID. Ese supuesto no está verificado: la prueba dedicada en EC2 queda fuera de alcance por ahora. `plans/issue-110/limite-tiempo-serverless.md` documenta el límite de la ruta anterior y se conserva como historial.
+- **Tope de filas.** Lo valida el MF con SheetJS, sobre la primera hoja, sin contar el título ni el encabezado. Su valor se fija después de medir el tiempo por fila en el procesamiento local.
+- **Plantilla.** Una hoja, con la columna `Tipo`. Conserva el título y el encabezado del ejemplo. El MID localiza la fila del encabezado.
+- **Reglas de validación (cerradas el 16 de diciembre).**
+  - `Tipo` y `Unidad`: comparación por nombre, sin distinguir mayúsculas ni tildes, y eliminando todos los espacios. Ningún otro signo se normaliza, así que `PALE-ESTIBA` no coincide con `PALE / ESTIBA`.
+  - `Tipo`: solo `Bien` (8213) o `Servicio` (8214). `Bienes y servicios` se rechaza.
+  - `Unidad`: existe en `U_COMERCIO` (63 activos), sin restricción por tipo, como en el MF.
+  - `Nombre`: texto libre no nulo, sin espacios sobrantes en los extremos, de hasta 300 caracteres. El catálogo CIIU o UNSPSC es una recomendación fuerte del formulario, no una regla bloqueante del cargue masivo. El MID no consulta UNGM.
+  - `Descripción`: mínimo 15 caracteres.
+  - `Cantidad`: una celda numérica se acepta tal cual. En texto se eliminan espacios y guiones, el punto y la coma son decimales, y se redondea a dos decimales con mitad hacia arriba. Se rechazan letras, dos separadores decimales, valores que queden en cero o menores, y más de 12 dígitos enteros. Ejemplos: `100 000` y `10 0000` valen 100000; `100,000` vale 100; `454,005` vale 454,01; `1.234,50` se rechaza.
+- **Enlace de la plantilla (16 de diciembre).** El MF envía `enlace_plantilla` en el cuerpo del cargue. El MID lo guarda en `cargue_masivo.enlace_plantilla` sin validarlo. Si el cargue pasa el procedimiento, se asume que el enlace corresponde a la plantilla usada.
+- **Visibilidad en edición (16 de diciembre).** El cargue masivo está en el paso 3 del asistente. Los pasos 2 y 3 son editables en los dos modos de edición, así que el asistente pasa `esEdicion` a `paso-items` y el componente oculta el selector de modo.
+- **Resultado en el portal (16 de diciembre).** El resultado del cargue se muestra en el portal, con la presentación de `plan_anual_auditoria_mf` (plan del MF, tarea 3.5). No hay reporte descargable.
+- **Formato de respuesta del cargue (16 de diciembre).** El MID devuelve y guarda `Correctos` y `Erróneos`, con la forma de `plan_anual_auditoria_mf`. Cada fila aceptada lleva `Idx` (fila de Excel, contando título y encabezado), `DetSolicitudCotizacionId` (el que ve el usuario en pantalla) y `HistDetSolicitudCotizacionId` (identificador del sistema). Cada fila rechazada lleva `Idx` y `Error`. La diferencia con Sísifo es que `Correctos` es una lista de objetos, no de números de fila.
+- **Pendientes (16 de diciembre).**
+  - Tope de filas: se fija después de medir el procesamiento local (tarea 10.3 del change del MID).
+  - Límite de 29 s de API Gateway en la ruta MF→MID: asumido, no verificado. Verificar con una prueba dedicada en EC2 queda fuera de alcance por ahora.
+  - Cancelación por corte de tiempo: los controladores pasan el contexto de la petición al CRUD. Si la conexión se corta, el lote puede quedar a medias. Decisión pendiente sobre la política ante el corte (ver `design.md` del change del MID, sección Open Questions).
+  - Biblioteca de xlsx: `github.com/xuri/excelize/v2` v2.11.1, licencia BSD-3-Clause, compatible con GPLv3 (decisión del 16 de diciembre).
+  - Descarga de la plantilla desde Nuxeo: bloqueada porque la plantilla no está disponible. El botón "Descargar archivo plantilla (.xlsx)" del paso 3 existe, pero solo muestra un aviso. El MF lo implementa cuando haya plantilla, y el enlace se envía en el cargue.
+  - El change de OpenSpec del MID y el plan del MF se reescribieron el 16 de diciembre para la ruta local.
+
 ## Decisiones y verificación del 14 de diciembre (auditoría de ítems)
 
-- **Identidad del usuario en ítems.** El MF envía `persona_id` del almacenamiento local como `UsuarioCreacionId` en el alta y como `UsuarioModificacionId` en la edición. Es la fuente que ya usan las operaciones de solicitud. Esta decisión sigue la implementación existente, como reconoce el comentario `commentarios/comment_11-12-2026-03.md`, y no la decisión del 2 de diciembre (`terceroId`). Pendiente: decidir si la decisión del 2 de diciembre se corrige o si el MF migra a `terceroId`.
+- **Identidad del usuario en ítems.** El MF envía `persona_id` del almacenamiento local como `UsuarioCreacionId` en el alta y como `UsuarioModificacionId` en la edición. Es la fuente que ya usan las operaciones de solicitud. Esta decisión sigue la implementación existente, como reconoce el comentario `commentarios/comment_11-12-2026-03.md`, y no la decisión del 2 de diciembre (`terceroId`). Resuelto el 15 de diciembre: el usuario confirmó `persona_id` como fuente de identidad, y la decisión del 2 de diciembre (`terceroId`) queda superada. Ver la sección del 15 de diciembre.
 - **Cambio del MID.** Change archivado en `cotizaciones_mid:openspec/changes/archive/2026-12-14-auditoria-usuario-items-solicitud/`. Modifica `items-solicitud-cotizacion`: el alta y la edición exigen el usuario, y el MID lo escribe en `hist_det_solicitud_cotizacion` y en `rel_hist_mst_det_solicitud_cotizacion`. Verificado en la API en `commentarios/verificacion/verificacion_14-12-2026-01.md`.
 - **Cambio del MF.** Plan en `plans/issue-93/auditoria-usuario-items-y-botones-deshabilitados/`. Envía los campos de usuario y muestra el estado deshabilitado. Un MF nuevo contra un MID anterior recibe `400`, por el orden de despliegue del plan.
 - **Verificación en la interfaz (14 de diciembre).** Alta con usuario, edición con usuario, aviso sin `persona_id` y botones deshabilitados en el paso 3 con el estado 409. Registro en `commentarios/verificacion/verificacion_14-12-2026-02.md`.
@@ -330,6 +356,9 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 - [Verificación de servicios y puertos del 11 de diciembre, y grupos 13 a 15 del MID](commentarios/verificacion/verificacion_11-12-2026-02.md)
 - [Verificación en vivo de la API de ítems del MF, con restauración (11 de diciembre)](commentarios/verificacion/verificacion_11-12-2026-03.md)
 - [Plan de ítems de la solicitud en el MF, #93 (`gestion_cotizaciones_mf`)](plans/issue-93/integracion-mf-items-solicitud/tasks.md)
+- [Límite de 29 s de la llamada al serverless de cargue, #110](plans/issue-110/limite-tiempo-serverless.md)
+- [Cargue masivo de ítems en el MF, #110 (plan sin spec)](plans/issue-110/cargue-masivo-mf/tasks.md)
+- Cargue masivo de ítems en el MID, #110: `cotizaciones_mid:openspec/changes/cargue-masivo-items-solicitud/`
 
 ## Secuencia de lectura recomendada
 
