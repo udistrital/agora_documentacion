@@ -6,7 +6,7 @@ SET client_encoding TO 'UTF8';
 
 -- =============================================================================
 -- Script   : 03_verificacion_tipo_documento_cotizaciones.sql
--- Esperado : 3 valores únicos en el catálogo Tipo de documento de Cotizaciones.
+-- Esperado : 6 valores únicos en el catálogo Tipo de documento de Cotizaciones.
 -- =============================================================================
 
 -- 1. Valores encontrados, orden, código y estado activo.
@@ -29,7 +29,10 @@ WITH esperados(codigo_abreviacion, nombre, numero_orden) AS (
   VALUES
     ('ESTUDIOS_PREVIOS', 'Estudios previos', 1),
     ('ANEXO_TECNICO', 'Anexo técnico', 2),
-    ('CDP', 'Certificado de disponibilidad presupuestal (CDP)', 3)
+    ('CDP', 'Certificado de disponibilidad presupuestal (CDP)', 3),
+    ('DOC_INFOR', 'DOCUMENTACIÓN INFORMATIVA', 4),
+    ('DOC_REQ', 'DOCUMENTACIÓN REQUERIDA', 5),
+    ('DOC_COMP', 'DOCUMENTACIÓN COMPLEMENTARIA', 6)
 )
 SELECT e.codigo_abreviacion,
        e.nombre AS nombre_esperado,
@@ -49,16 +52,16 @@ LEFT JOIN parametros.parametro p
   ON p.tipo_parametro_id = t.id AND p.codigo_abreviacion = e.codigo_abreviacion
 ORDER BY e.numero_orden;
 
--- 3. Conteo esperado: 3 parámetros dentro del alcance de solicitud/publicación.
+-- 3. Conteo esperado: 6 parámetros dentro del alcance de solicitud/publicación.
 SELECT COUNT(*) AS cantidad_encontrada,
-       3 AS cantidad_esperada,
-       CASE WHEN COUNT(*) = 3 THEN 'OK' ELSE 'REVISAR' END AS resultado
+       6 AS cantidad_esperada,
+       CASE WHEN COUNT(*) = 6 THEN 'OK' ELSE 'REVISAR' END AS resultado
 FROM parametros.parametro p
 JOIN parametros.tipo_parametro t ON t.id = p.tipo_parametro_id
 JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
 WHERE a.nombre = 'Gestión de Cotizaciones'
   AND t.codigo_abreviacion = 'TIP_DOC_COT'
-  AND p.codigo_abreviacion IN ('ESTUDIOS_PREVIOS', 'ANEXO_TECNICO', 'CDP');
+  AND p.codigo_abreviacion IN ('ESTUDIOS_PREVIOS', 'ANEXO_TECNICO', 'CDP', 'DOC_INFOR', 'DOC_REQ', 'DOC_COMP');
 
 -- 4. Documentos de etapas posteriores: no deben cargarse en este catálogo en este alcance.
 SELECT p.codigo_abreviacion, p.nombre
