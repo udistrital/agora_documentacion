@@ -20,6 +20,8 @@ Verificar lo siguiente y reportar al usuario lo que no coincida con lo esperado:
 - **Ramas de referencia de los repositorios.** Los repositorios y ramas documentados en `README.md` son referencia. Confirmar con el usuario si siguen vigentes. Usar solo comandos de lectura (`git status`, `git branch --show-current`, `git log`).
 - **Decisiones y preguntas abiertas.** Confirmar con el usuario si hubo reuniones o decisiones nuevas que no estén en la carpeta.
 - **Estado en GitHub.** Las issues relacionadas (las que citen los documentos y las que el usuario indique) pueden haber cambiado. No dar por publicado un comentario que no se haya verificado.
+- **Ramas de referencia (17 de diciembre).** `gestion_cotizaciones_mf`: `feature/issue-110/cargue-masivo` incluye los commits del cargue masivo y el merge de `feature/issue-105/integracion-consulta-solicitud-cotizacion` (`4ac57ba`). `cotizaciones_mid`: `feature/issue-110/cargue-masivo` tiene `.env.example` modificado sin confirmar (`BORRADOR_COT`). La rama `feature/issue-105/consulta-solicitud-cotizacion` del MID no está integrada.
+- **Servicios locales (17 de diciembre).** El MID en 8084 se reinició con `COTIZACIONES_CODIGO_ESTADO_BORRADOR=BORRADOR_COT` y responde 200 para la versión 277.
 - **Servicios locales.** Si el trabajo requiere probar contra el entorno, confirmar primero que está disponible. Puertos vigentes, verificados el 11 de diciembre de 2026 con `ss` y peticiones HTTP:
 
   | Servicio | Puerto | Verificación del 11 de diciembre |

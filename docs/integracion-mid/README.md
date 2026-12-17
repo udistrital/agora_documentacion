@@ -206,6 +206,39 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 | Tabla `documento` y tabla de rompimiento con solicitudes/cotizaciones; metadatos en `gestor_documental` | Acordado, pendiente de implementar |
 | Tabla `documentos_requeridos` asociada a `mst_solicitud_cotizacion`, con bandera obligatorio/complementario y descripción | Acordado, pendiente de implementar |
 
+## Decisiones y verificación del 17 de diciembre (cargue masivo, B9 e integración de #105)
+
+### Catálogo de estados de Parámetros (issue 111)
+
+- El catálogo `EST_SOL_COT` cambió sus códigos: ahora tienen sufijo `_COT` (por ejemplo `BORRADOR_COT`, Id 8194). `ABIERTA` y `CERRADA` quedaron inactivos. Detalle en `commentarios/verificacion/verificacion_16-12-2026-02.md`, sección "Bloqueo".
+- El MID de la rama `feature/issue-110/cargue-masivo` usa `COTIZACIONES_CODIGO_ESTADO_BORRADOR=BORRADOR_COT` en `.env` y `.env.example`. El MID en 8084 se reinició con ese valor. La lectura de la versión 277 responde 200 y el cargue ya resuelve el estado Borrador.
+- La rama 111 del MID fija los códigos de transición en `services/transiciones_solicitud.go` (`BORRADOR`, `PUBLICADA`, `EN_EVALUACION`, `DESIERTA`, `CANCELADA`). No los lee del entorno, a diferencia del resto de la rama. Ese ajuste queda en la issue 111.
+
+### Cargue masivo de ítems en el MF (#110)
+
+- Grupos 1 a 4 de `plans/issue-110/cargue-masivo-mf/tasks.md` implementados. Los commits `d815e84` (servicio y conteo) y `dd1d149` (paso 3) de la rama `feature/issue-110/cargue-masivo` fueron confirmados por el equipo.
+- **Visibilidad del cargue en edición (17 de diciembre).** El cargue masivo debe estar disponible en la modificación en esta etapa, según confirmación del usuario. Reemplaza la visibilidad del 16 de diciembre: el asistente deja de ocultar el selector de modo y el cargue cuando `esEdicion` es verdadero. No hay un requerimiento escrito que lo sustente. Plan: grupo 7 de `tasks.md` (C5). El grupo 4 se conserva como historial. Implementado el 17 de diciembre: pruebas 7.1 a 7.3 en rojo antes del cambio y en verde después. Suite del MF en verde (244 pruebas). Los cambios de código están sin confirmar, pendientes de confirmación para C5.
+- **Cierre del cargue masivo (17 de diciembre).** El cargue en el MF queda cerrado en su código y en su visibilidad. Falta, para cerrar C3: subir la plantilla a Nuxeo y registrar su enlace en el MF (`PLANTILLA_ITEMS_ENLACE` en `src/environments/environment.ts`), y habilitar la descarga del botón del paso 3 (tarea 5.2). Sin la plantilla en Nuxeo, el enlace no se puede registrar.
+- Ajustes tras la verificación en la interfaz: tabla de ítems incorporados con fila, identificador y nombre; columna Identificador en la tabla principal; aviso de espera con `AlertService.mostrarEspera` (sustituye a la capa propia, que quedaba debajo de la barra de acciones); botón "Cargar otro archivo" y aviso de que el nuevo archivo debe tener solo los registros corregidos.
+- Pruebas del MF: 243 en verde tras el último cambio. Build de desarrollo sin errores.
+- Pendientes: reejecutar B1, B2 y B8 en el navegador. Medir el tiempo del tope de 1000 filas (B6) antes de confirmarlo.
+- Riesgo abierto: `src/environments/environment.ts` quedó con `PLANTILLA_ITEMS_ENLACE: "Prueba"` en el commit `dd1d149`. El valor definido para el proyecto es `""`. Con `"Prueba"`, el cargue enviaría ese texto como enlace.
+
+### Integración de la issue 105 en el MF
+
+- La rama `feature/issue-105/integracion-consulta-solicitud-cotizacion` quedó integrada en `feature/issue-110/cargue-masivo` (commit `4ac57ba`). No hubo conflictos de contenido. Tras el merge, la suite pasó (241 pruebas) y el build compiló.
+- La rama `feature/issue-105/consulta-solicitud-cotizacion` del MID no se integró ni se verificó en esta sesión.
+
+### Edición de solicitudes (B9)
+
+- La ruta `solicitudes/:id/editar` recibe el `hist_mst_solicitud_cotizacion.id` de la versión vigente, igual que el `Id` de las filas del listado. No recibe el `mst_solicitud_cotizacion_id`.
+- Un `mst_solicitud_cotizacion_id` responde 404 en la ruta de edición; el `hist_mst_solicitud_cotizacion.id` de la versión vigente responde 200.
+- La redirección al inicio que se observa con un identificador válido tiene como causa más probable el `AuthGuard` del MF (`src/app/core/_guards/auth.guard.ts`). Compara la URL con una lista de URLs del menú guardado en `localStorage`. Falta confirmarlo en el navegador. Opciones: registrar las URLs con identificador en el menú del backend (sin cambios en el MF), o cambiar el guard para comparar patrones (requiere aprobación).
+
+### Otros hallazgos de la verificación
+
+- B2: el motivo de rechazo no indica la columna ni el valor que falla.
+
 ## Decisiones del 15 de diciembre (cargue masivo de ítems, #110)
 
 - **Alcance.** Cambios solo en `cotizaciones_mid` y `gestion_cotizaciones_mf`. El CRUD no cambia. Change del MID: `cotizaciones_mid:openspec/changes/cargue-masivo-items-solicitud/`, que se actualizó el 16 de diciembre para el procesamiento local (ver las decisiones siguientes). Plan del MF sin spec: `plans/issue-110/cargue-masivo-mf/`, también pendiente de actualización.
@@ -222,7 +255,7 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
   - `Descripción`: mínimo 15 caracteres.
   - `Cantidad`: una celda numérica se acepta tal cual. En texto se eliminan espacios y guiones, el punto y la coma son decimales, y se redondea a dos decimales con mitad hacia arriba. Se rechazan letras, dos separadores decimales, valores que queden en cero o menores, y más de 12 dígitos enteros. Ejemplos: `100 000` y `10 0000` valen 100000; `100,000` vale 100; `454,005` vale 454,01; `1.234,50` se rechaza.
 - **Enlace de la plantilla (16 de diciembre).** El MF envía `enlace_plantilla` en el cuerpo del cargue. El MID lo guarda en `cargue_masivo.enlace_plantilla` sin validarlo. Si el cargue pasa el procedimiento, se asume que el enlace corresponde a la plantilla usada.
-- **Visibilidad en edición (16 de diciembre).** El cargue masivo está en el paso 3 del asistente. Los pasos 2 y 3 son editables en los dos modos de edición, así que el asistente pasa `esEdicion` a `paso-items` y el componente oculta el selector de modo.
+- **Visibilidad en edición (16 de diciembre).** El cargue masivo está en el paso 3 del asistente. Los pasos 2 y 3 son editables en los dos modos de edición, así que el asistente pasa `esEdicion` a `paso-items` y el componente oculta el selector de modo. **Revocada el 17 de diciembre** (ver "Visibilidad del cargue en edición (17 de diciembre)").
 - **Resultado en el portal (16 de diciembre).** El resultado del cargue se muestra en el portal, con la presentación de `plan_anual_auditoria_mf` (plan del MF, tarea 3.5). No hay reporte descargable.
 - **Formato de respuesta del cargue (16 de diciembre).** El MID devuelve y guarda `Correctos` y `Erróneos`, con la forma de `plan_anual_auditoria_mf`. Cada fila aceptada lleva `Idx` (fila de Excel, contando título y encabezado), `DetSolicitudCotizacionId` (el que ve el usuario en pantalla) y `HistDetSolicitudCotizacionId` (identificador del sistema). Cada fila rechazada lleva `Idx` y `Error`. La diferencia con Sísifo es que `Correctos` es una lista de objetos, no de números de fila.
 - **Pendientes (16 de diciembre).**
@@ -243,7 +276,6 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 - **Verificación en la interfaz (14 de diciembre).** Alta con usuario, edición con usuario, aviso sin `persona_id` y botones deshabilitados en el paso 3 con el estado 409. Registro en `commentarios/verificacion/verificacion_14-12-2026-02.md`.
 - **Botones deshabilitados.** Gris claro con tokens `--agora-deshabilitado-*`, definidos en `shared/styles/_tokens.scss`. Aplica a `.boton-recto` (y su variante `--vino`) y a `.boton-icono`, que son los botones de editar y eliminar de la tabla. El hover de eliminar no se enciende cuando el botón está deshabilitado.
 - **Pendiente: baja y reemplazo sin usuario.** El `DELETE` del CRUD no recibe cuerpo, así que la baja de ítems y la inactivación de la relación anterior en un alta siguen sin `usuario_modificacion_id`.
-- **Pendiente: restauración de la verificación en la interfaz.** El registro no documenta la restauración de los datos creados: el ítem 109, la relación 72 y el estado de la versión 277. Hay que anotarla.
 - **Pendiente: revisión visual de otras pantallas.** La captura de referencia y la revisión de las pantallas con botones deshabilitados fuera del paso 3 (plan, tareas 3.1 y 3.3) no están registradas.
 
 ## Decisiones del 11 de diciembre (ítems de la solicitud en el MF)
@@ -362,6 +394,7 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 - [Límite de 29 s de la llamada al serverless de cargue, #110](plans/issue-110/limite-tiempo-serverless.md)
 - [Cargue masivo de ítems en el MF, #110 (plan sin spec)](plans/issue-110/cargue-masivo-mf/tasks.md)
 - Cargue masivo de ítems en el MID, #110 (archivado el 16 de diciembre): `cotizaciones_mid:openspec/changes/archive/2026-12-16-cargue-masivo-items-solicitud/`
+- [Verificación en la interfaz del cargue masivo, 17 de diciembre (ejecución parcial)](commentarios/verificacion/verificacion_16-12-2026-02.md)
 
 ## Secuencia de lectura recomendada
 

@@ -22,7 +22,8 @@ Ver `proposal.md` para el alcance.
 ## Vista de modificación
 
 - El cargue vive en el paso 3 del asistente (`asistente-solicitud.component.html`), que usa el mismo componente `<paso-items>` en creación y en edición. Los pasos 2 y 3 son editables en los dos modos de edición (`PASOS_EDICION_COMPLETA` y `PASOS_EDICION_RESTRINGIDA` en `reglas-edicion-solicitud.service.ts`), así que sin cambios el cargue aparecería en la modificación.
-- El asistente pasa `esEdicion` a `paso-items`, y el componente oculta el selector de modo de registro cuando esa entrada es verdadera.
+- El asistente pasa `esEdicion` a `paso-items`, y el componente oculta el selector de modo de registro cuando esa entrada es verdadera. (Vigente hasta el 17 de diciembre.)
+- **Revisión del 17 de diciembre.** El cargue masivo queda disponible en la modificación en esta etapa, según la confirmación del usuario. Se retira la condición `esEdicion` del selector de modo, de la vista de cargue y del procesamiento en `paso-items`. Las tareas del grupo 7 de `tasks.md` describen el cambio.
 
 ## Pendientes
 

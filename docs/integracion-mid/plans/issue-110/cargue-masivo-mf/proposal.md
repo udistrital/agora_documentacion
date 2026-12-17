@@ -4,7 +4,7 @@ Plan parcial sin spec. El MF `gestion_cotizaciones_mf` no tiene root de OpenSpec
 
 ## Por qué
 
-El paso 3 del asistente de solicitud tiene una vista de cargue masivo, pero el procesamiento es una simulación (`cargarItems()` en `paso-items.component.ts`). La issue 110 pide que el cargue registre ítems reales y que el MF informe el resultado real. También pide ocultar el cargue en la vista de modificación.
+El paso 3 del asistente de solicitud tiene una vista de cargue masivo, pero el procesamiento es una simulación (`cargarItems()` en `paso-items.component.ts`). La issue 110 pide que el cargue registre ítems reales y que el MF informe el resultado real. La visibilidad del cargue en la modificación se revisó el 17 de diciembre (ver "Qué cambia").
 
 ## Qué cambia
 
@@ -14,7 +14,7 @@ El paso 3 del asistente de solicitud tiene una vista de cargue masivo, pero el p
 - Mostrar el resultado del lote en el portal: aceptados, rechazados y el motivo de cada fila rechazada, tal como lo devuelve el MID, con la misma presentación que `plan_anual_auditoria_mf`. El resultado no se descarga como archivo.
 - Tratar la falta de respuesta como "resultado desconocido": no reintentar automáticamente y pedir revisar la solicitud antes de volver a cargar.
 - Mantener deshabilitada la descarga de la plantilla hasta contar con el archivo en Nuxeo.
-- Ocultar el cargue en la modificación: el asistente pasa `esEdicion` a `paso-items`, porque el paso 3 es editable en ambos modos de edición.
+- Ocultar el cargue en la modificación: el asistente pasa `esEdicion` a `paso-items`, porque el paso 3 es editable en ambos modos de edición. **Revocado el 17 de diciembre:** el cargue debe estar disponible en la modificación en esta etapa (grupo 7 de `tasks.md`).
 
 ## Fuera de alcance
 
