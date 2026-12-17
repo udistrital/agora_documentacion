@@ -1,227 +1,92 @@
 SET client_encoding TO 'UTF8';
 -- =============================================================================
--- Versión única del catálogo (Issue #86, consolidada con la Issue #41).
--- Lógica de validación y reversión de la Issue #86 aplicada sobre la marca
--- [Semilla: issue #41], que es la que tienen los registros ya cargados.
--- Se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen (#82, D6).
--- =============================================================================
-
--- =============================================================================
 -- Script   : 02_rollback_estado_solicitud_cotizacion.sql
--- Issue    : #86 - Reversión controlada de estados de solicitud.
+-- Issue    : #91 - Revierte 01_insert_estado_solicitud_cotizacion.sql.
 -- Catálogo : Estado de solicitud de cotización (EST_SOL_COT)
--- Seguridad: valida identidad, duplicados y dependencias antes de eliminar.
--- Nota     : conserva registros preexistentes y el área compartida.
+--   Estados con marca #41: recuperan código, nombre, descripción y orden
+--     anteriores, y se reactivan ABIERTA y CERRADA. Conservan su id.
+--   Estados y tipo con marca #91: se eliminan.
+--   El área COTIZACIONES se conserva porque la comparten otros catálogos.
 -- ADVERTENCIA: solo revisa dependencias dentro del esquema parametros.
 --   Cotizaciones guarda estos ids sin llave foránea (otra base):
---   hist_mst_solicitud_cotizacion.estado_id (obligatorio) y
---   hist_mst_solicitud_cotizacion_estado_hist.estado_hist_id. No ejecutar en
---   un ambiente donde Cotizaciones ya tenga solicitudes; antes, confirmar con
---   una consulta de solo lectura en la base de Cotizaciones (ver README).
+--   hist_mst_solicitud_cotizacion.estado_id y
+--   hist_mst_solicitud_cotizacion_estado_hist.estado_hist_id. Antes de
+--   ejecutar, confirmar allí que no se usen los estados creados (ver README).
 -- =============================================================================
-
 BEGIN;
+SET LOCAL lock_timeout = '5s';
 
--- 1. Validar identidad del área, tipo y parámetros.
 DO $$
 DECLARE
-    v_area_id parametros.area_tipo.id%TYPE;
-    v_tipo_id parametros.tipo_parametro.id%TYPE;
-    v_area_count INTEGER;
-    v_tipo_count INTEGER;
-    v_param_count INTEGER;
-    v_param_id parametros.parametro.id%TYPE;
-    v_param_semilla BOOLEAN;
+    c_marca_41 CONSTANT TEXT := '[Semilla: issue #41]';
+    c_marca_91 CONSTANT TEXT := '[Semilla: issue #91]';
+    v_tipo_id  parametros.tipo_parametro.id%TYPE;
+    v_n            INTEGER;
+    v_restaurados  INTEGER := 0;
+    v_eliminados   INTEGER := 0;
     v RECORD;
 BEGIN
-    -- Validar área.
-    SELECT COUNT(*)
-    INTO v_area_count
-    FROM parametros.area_tipo a
-    WHERE a.nombre = 'Gestión de Cotizaciones'
-       OR a.codigo_abreviacion = 'COTIZACIONES';
-
-    IF v_area_count > 1 THEN
-        RAISE EXCEPTION
-            'Rollback cancelado: hay áreas duplicadas o con identidad incompatible.';
-    END IF;
-
-    IF v_area_count = 0 THEN
-        RAISE NOTICE 'El área no existe. No hay registros que revertir.';
-        RETURN;
-    END IF;
-
-    SELECT a.id
-    INTO v_area_id
-    FROM parametros.area_tipo a
-    WHERE a.nombre = 'Gestión de Cotizaciones'
-      AND a.codigo_abreviacion = 'COTIZACIONES';
-
-    IF v_area_id IS NULL THEN
-        RAISE EXCEPTION
-            'Rollback cancelado: el área encontrada no coincide con la identidad esperada.';
-    END IF;
-
-    -- Validar tipo.
-    SELECT COUNT(*)
-    INTO v_tipo_count
-    FROM parametros.tipo_parametro t
-    WHERE t.area_tipo_id = v_area_id
-      AND (
-          t.codigo_abreviacion = 'EST_SOL_COT'
-          OR t.nombre = 'Estado de solicitud de cotización'
-      );
-
-    IF v_tipo_count > 1 THEN
-        RAISE EXCEPTION
-            'Rollback cancelado: hay tipos duplicados o con identidad incompatible.';
-    END IF;
-
-    IF v_tipo_count = 0 THEN
-        RAISE NOTICE 'El tipo EST_SOL_COT no existe. No hay registros que revertir.';
-        RETURN;
-    END IF;
-
-    SELECT t.id
-    INTO v_tipo_id
-    FROM parametros.tipo_parametro t
-    WHERE t.area_tipo_id = v_area_id
-      AND t.codigo_abreviacion = 'EST_SOL_COT'
-      AND t.nombre = 'Estado de solicitud de cotización';
-
-    IF v_tipo_id IS NULL THEN
-        RAISE EXCEPTION
-            'Rollback cancelado: el tipo encontrado no coincide con la identidad esperada.';
-    END IF;
-
-    -- 2. Validar los nueve parámetros.
-    -- Los parámetros preexistentes sin marca se conservan.
-    FOR v IN
-        SELECT *
-        FROM (VALUES
-            ('BORRADOR', 'Borrador'),
-            ('PUBLICADA', 'Publicada'),
-            ('ABIERTA', 'Abierta'),
-            ('CERRADA', 'Cerrada'),
-            ('EN_EVALUACION', 'En evaluación'),
-            ('SELECCIONADA', 'Seleccionada'),
-            ('VALIDADA', 'Validada'),
-            ('DESIERTA', 'Desierta'),
-            ('CANCELADA', 'Cancelada')
-        ) AS esperados(codigo, nombre)
-    LOOP
-        SELECT COUNT(*)
-        INTO v_param_count
-        FROM parametros.parametro p
-        WHERE p.tipo_parametro_id = v_tipo_id
-          AND (
-              p.codigo_abreviacion = v.codigo
-              OR p.nombre = v.nombre
-          );
-
-        IF v_param_count > 1 THEN
-            RAISE EXCEPTION
-                'Rollback cancelado: hay duplicados para código % o nombre %.',
-                v.codigo, v.nombre;
-        END IF;
-
-        IF v_param_count = 1 THEN
-            SELECT
-                p.id,
-                strpos(
-                    COALESCE(p.descripcion, ''),
-                    '[Semilla: issue #41]'
-                ) > 0
-            INTO v_param_id, v_param_semilla
-            FROM parametros.parametro p
-            WHERE p.tipo_parametro_id = v_tipo_id
-              AND (
-                  p.codigo_abreviacion = v.codigo
-                  OR p.nombre = v.nombre
-              )
-              AND p.codigo_abreviacion = v.codigo
-              AND p.nombre = v.nombre;
-
-            IF v_param_id IS NULL THEN
-                RAISE EXCEPTION
-                    'Rollback cancelado: identidad incompatible para código % y nombre %.',
-                    v.codigo, v.nombre;
-            END IF;
-
-            -- Comprobar dependencias únicamente de registros creados
-            -- por la issue #41, que son los únicos que se eliminarán.
-            IF v_param_semilla AND EXISTS (
-                SELECT 1
-                FROM parametros.parametro p
-                WHERE p.id = v_param_id
-                  AND (
-                      EXISTS (
-                          SELECT 1
-                          FROM parametros.parametro_periodo pp
-                          WHERE pp.parametro_id = p.id
-                      )
-                      OR EXISTS (
-                          SELECT 1
-                          FROM parametros.parametro hijo
-                          WHERE hijo.parametro_padre_id = p.id
-                      )
-                  )
-            ) THEN
-                RAISE EXCEPTION
-                    'Rollback cancelado: el parámetro % tiene dependencias.',
-                    v.codigo;
-            END IF;
-        END IF;
-    END LOOP;
-END $$;
-
--- 3. Eliminar únicamente los parámetros creados por la issue #41.
--- No se eliminan parámetros preexistentes sin la marca de semilla.
-DELETE FROM parametros.parametro p
-WHERE p.tipo_parametro_id = (
-    SELECT t.id
+    SELECT COUNT(*), MIN(t.id) INTO v_n, v_tipo_id
     FROM parametros.tipo_parametro t
     JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
-    WHERE a.nombre = 'Gestión de Cotizaciones'
-      AND a.codigo_abreviacion = 'COTIZACIONES'
-      AND t.nombre = 'Estado de solicitud de cotización'
-      AND t.codigo_abreviacion = 'EST_SOL_COT'
-)
-AND strpos(
-    COALESCE(p.descripcion, ''),
-    '[Semilla: issue #41]'
-) > 0
-AND (p.codigo_abreviacion, p.nombre) IN (
-    ('BORRADOR', 'Borrador'),
-    ('PUBLICADA', 'Publicada'),
-    ('ABIERTA', 'Abierta'),
-    ('CERRADA', 'Cerrada'),
-    ('EN_EVALUACION', 'En evaluación'),
-    ('SELECCIONADA', 'Seleccionada'),
-    ('VALIDADA', 'Validada'),
-    ('DESIERTA', 'Desierta'),
-    ('CANCELADA', 'Cancelada')
-);
+    WHERE a.nombre = 'Gestión de Cotizaciones' AND a.codigo_abreviacion = 'COTIZACIONES'
+      AND t.nombre = 'Estado de solicitud de cotización' AND t.codigo_abreviacion = 'EST_SOL_COT';
+    IF v_n = 0 THEN
+        RAISE NOTICE 'El tipo EST_SOL_COT no existe. No hay nada que revertir.';
+        RETURN;
+    ELSIF v_n > 1 THEN
+        RAISE EXCEPTION 'Rollback cancelado: hay varios tipos EST_SOL_COT.';
+    END IF;
 
--- 4. Eliminar el tipo únicamente si fue creado por la issue #41
--- y no tiene parámetros asociados.
-DELETE FROM parametros.tipo_parametro t
-USING parametros.area_tipo a
-WHERE t.area_tipo_id = a.id
-  AND a.nombre = 'Gestión de Cotizaciones'
-  AND a.codigo_abreviacion = 'COTIZACIONES'
-  AND t.nombre = 'Estado de solicitud de cotización'
-  AND t.codigo_abreviacion = 'EST_SOL_COT'
-  AND strpos(
-      COALESCE(t.descripcion, ''),
-      '[Semilla: issue #41]'
-  ) > 0
-  AND NOT EXISTS (
-      SELECT 1
-      FROM parametros.parametro p
-      WHERE p.tipo_parametro_id = t.id
-  );
+    -- 1. Los estados que se van a eliminar no pueden tener dependencias.
+    IF EXISTS (
+        SELECT 1 FROM parametros.parametro p
+        WHERE p.tipo_parametro_id = v_tipo_id
+          AND strpos(COALESCE(p.descripcion, ''), c_marca_91) > 0
+          AND (EXISTS (SELECT 1 FROM parametros.parametro_periodo pp WHERE pp.parametro_id = p.id)
+               OR EXISTS (SELECT 1 FROM parametros.parametro h WHERE h.parametro_padre_id = p.id))
+    ) THEN
+        RAISE EXCEPTION 'Rollback cancelado: un estado creado por la issue #91 tiene dependencias.';
+    END IF;
 
--- El área no se elimina porque es compartida por otros catálogos.
+    -- 2. Restaurar los estados de la issue #41.
+    FOR v IN
+        SELECT * FROM (VALUES
+            ('BORRADOR_COT',       'BORRADOR',      'Borrador',      'Solicitud en preparación, aún no publicada. Hipótesis del modelo #32.', 1),
+            ('ENVIADA_PROV_COT',   'PUBLICADA',     'Publicada',     'Solicitud procesada y publicada para consulta. Hipótesis del modelo #32.', 2),
+            ('ABIERTA',            'ABIERTA',       'Abierta',       'Solicitud abierta para recibir ofertas. Hipótesis #32.', 3),
+            ('CERRADA',            'CERRADA',       'Cerrada',       'Finalizó el periodo de recepción. Hipótesis del modelo #32.', 4),
+            ('EN_EVALUACION_COT',  'EN_EVALUACION', 'En evaluación', 'Solicitud en etapa de evaluación de ofertas. Hipótesis del modelo #32.', 5),
+            ('APROBACION_ORD_COT', 'SELECCIONADA',  'Seleccionada',  'Existe una oferta seleccionada por el solicitante. Hipótesis del modelo #32.', 6),
+            ('ADJUDICADA_COT',     'VALIDADA',      'Validada',      'Selección validada por el ordenador del gasto. Hipótesis del modelo #32.', 7),
+            ('DESIERTA_COT',       'DESIERTA',      'Desierta',      'Proceso sin selección de oferta. Hipótesis del modelo #32.', 8),
+            ('CANCELADA_COT',      'CANCELADA',     'Cancelada',     'Solicitud cancelada de acuerdo con reglas de negocio. Hipótesis del modelo #32.', 9)
+        ) AS e(codigo_actual, codigo, nombre, descripcion, orden)
+    LOOP
+        UPDATE parametros.parametro p
+        SET codigo_abreviacion = v.codigo, nombre = v.nombre,
+            descripcion = v.descripcion || ' ' || c_marca_41,
+            numero_orden = v.orden, activo = TRUE, fecha_modificacion = CURRENT_TIMESTAMP
+        WHERE p.tipo_parametro_id = v_tipo_id
+          AND p.codigo_abreviacion = v.codigo_actual
+          AND strpos(COALESCE(p.descripcion, ''), c_marca_41) > 0
+          AND (p.codigo_abreviacion <> v.codigo OR NOT p.activo);
+        GET DIAGNOSTICS v_n = ROW_COUNT;
+        v_restaurados := v_restaurados + v_n;
+    END LOOP;
+
+    -- 3. Eliminar lo creado por la issue #91.
+    DELETE FROM parametros.parametro
+    WHERE tipo_parametro_id = v_tipo_id
+      AND strpos(COALESCE(descripcion, ''), c_marca_91) > 0;
+    GET DIAGNOSTICS v_eliminados = ROW_COUNT;
+
+    DELETE FROM parametros.tipo_parametro t
+    WHERE t.id = v_tipo_id
+      AND strpos(COALESCE(t.descripcion, ''), c_marca_91) > 0
+      AND NOT EXISTS (SELECT 1 FROM parametros.parametro p WHERE p.tipo_parametro_id = t.id);
+
+    RAISE NOTICE 'EST_SOL_COT: % restaurados, % eliminados.', v_restaurados, v_eliminados;
+END $$;
 
 COMMIT;
