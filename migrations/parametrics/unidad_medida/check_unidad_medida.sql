@@ -42,6 +42,37 @@ GROUP BY p.codigo_abreviacion
 HAVING COUNT(*) > 1 OR NOT BOOL_AND(p.activo);
 
 
+-- Verificación 4 (Issue #91): identidad del tipo (esperado: 1 fila, OK)
+SELECT a.id AS area_id, t.id AS tipo_id, t.nombre, t.codigo_abreviacion,
+       CASE WHEN t.codigo_abreviacion = 'U_COMERCIO' AND t.nombre = 'UNIDAD DE COMERCIALIZACIÓN'
+            THEN 'OK' ELSE 'IDENTIDAD_DISTINTA' END AS resultado
+FROM parametros.area_tipo a
+JOIN parametros.tipo_parametro t ON t.area_tipo_id = a.id
+WHERE a.codigo_abreviacion = 'UM'
+  AND (t.codigo_abreviacion = 'U_COMERCIO' OR t.nombre = 'UNIDAD DE COMERCIALIZACIÓN');
+
+-- Verificación 5 (Issue #91): procedencia. MARCA_ISSUE_91 = creado por el cargue
+-- (lo único que borra el rollback); SIN_MARCA = preexistente (se conserva).
+-- Esperado: 63 MARCA_ISSUE_91 donde se creó desde cero; 63 SIN_MARCA en pruebas.
+SELECT CASE WHEN strpos(COALESCE(p.descripcion, ''), '[Semilla: issue #91]') > 0
+            THEN 'MARCA_ISSUE_91' ELSE 'SIN_MARCA' END AS procedencia,
+       COUNT(*) AS unidades
+FROM parametros.parametro p
+JOIN parametros.tipo_parametro t ON t.id = p.tipo_parametro_id
+JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
+WHERE a.codigo_abreviacion = 'UM' AND t.codigo_abreviacion = 'U_COMERCIO'
+GROUP BY 1
+ORDER BY 1;
+
+-- Verificación 6 (Issue #91): nombres o descripciones de más de 150 caracteres
+-- (esperado: 0 filas).
+SELECT p.codigo_abreviacion
+FROM parametros.parametro p
+JOIN parametros.tipo_parametro t ON t.id = p.tipo_parametro_id
+JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
+WHERE a.codigo_abreviacion = 'UM' AND t.codigo_abreviacion = 'U_COMERCIO'
+  AND (LENGTH(p.nombre) > 150 OR LENGTH(p.descripcion) > 150);
+
 -- ========================================================================
 -- VERSIÓN ANTERIOR (comentada en la depuración del #82, 2026-12-09)
 -- Problema: verifica un tipo que el script de inserción no crea.

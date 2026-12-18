@@ -13,6 +13,10 @@ SET client_encoding TO 'UTF8';
 -- Motor    : PostgreSQL
 -- Idempotente: SI. Se puede ejecutar varias veces sin duplicar registros.
 -- Supuesto : las columnas "id" tienen secuencia/serial (autoincremental).
+-- Issue #91: lo que crea este script lleva la marca [Semilla: issue #91] en la
+--            descripción, para que el rollback solo borre lo creado por él.
+--            Los registros ya existentes (pruebas, #50) no se tocan.
+--            Valida identidad del tipo y asigna los ids en el orden del listado.
 -- =============================================================================
 
 BEGIN;
@@ -23,11 +27,45 @@ BEGIN;
 INSERT INTO parametros.area_tipo
     (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
      fecha_creacion, fecha_modificacion)
-SELECT 'Unidades de Medida', 'Unidades de Medida', 'UM', TRUE, 0,
+SELECT 'Unidades de Medida', 'Unidades de Medida [Semilla: issue #91]', 'UM', TRUE, 0,
        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 WHERE NOT EXISTS (
     SELECT 1 FROM parametros.area_tipo WHERE codigo_abreviacion = 'UM'
 );
+
+-- Issue #91: validación de identidad. Detiene la transacción si hay varias áreas
+-- UM, si en el área hay un tipo con el código U_COMERCIO y otro nombre (o con el
+-- nombre y otro código), o si hay tipos o códigos repetidos.
+DO $$
+BEGIN
+    IF (SELECT COUNT(*) FROM parametros.area_tipo WHERE codigo_abreviacion = 'UM') > 1 THEN
+        RAISE EXCEPTION 'Hay varias áreas UM; revise parametros.area_tipo.';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM parametros.tipo_parametro t
+        JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
+        WHERE a.codigo_abreviacion = 'UM'
+          AND ((t.codigo_abreviacion = 'U_COMERCIO' AND t.nombre IS DISTINCT FROM 'UNIDAD DE COMERCIALIZACIÓN')
+            OR (t.nombre = 'UNIDAD DE COMERCIALIZACIÓN' AND t.codigo_abreviacion IS DISTINCT FROM 'U_COMERCIO'))
+    ) THEN
+        RAISE EXCEPTION 'Conflicto de identidad del tipo U_COMERCIO en el área UM.';
+    END IF;
+    IF (SELECT COUNT(*) FROM parametros.tipo_parametro t
+        JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
+        WHERE a.codigo_abreviacion = 'UM'
+          AND (t.codigo_abreviacion = 'U_COMERCIO' OR t.nombre = 'UNIDAD DE COMERCIALIZACIÓN')) > 1 THEN
+        RAISE EXCEPTION 'Hay varios tipos U_COMERCIO en el área UM.';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM parametros.parametro p
+        JOIN parametros.tipo_parametro t ON t.id = p.tipo_parametro_id
+        JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
+        WHERE a.codigo_abreviacion = 'UM' AND t.codigo_abreviacion = 'U_COMERCIO'
+        GROUP BY p.codigo_abreviacion HAVING COUNT(*) > 1
+    ) THEN
+        RAISE EXCEPTION 'Hay códigos repetidos en U_COMERCIO.';
+    END IF;
+END $$;
 
 -- -----------------------------------------------------------------------------
 -- 1. UNIDAD DE COMERCIALIZACIÓN
@@ -43,7 +81,7 @@ INSERT INTO parametros.tipo_parametro (
         area_tipo_id
     )
 SELECT 'UNIDAD DE COMERCIALIZACIÓN',
-    'Unidades para comercialización de productos y prestación de servicios.',
+    'Unidades para comercialización de productos y prestación de servicios. [Semilla: issue #91]',
     'U_COMERCIO',
     TRUE,
     COALESCE(
@@ -81,7 +119,7 @@ INSERT INTO parametros.parametro (
         parametro_padre_id
     )
 SELECT v.nombre,
-    v.descripcion,
+    v.descripcion || ' [Semilla: issue #91]',
     v.codigo_abreviacion,
     TRUE,
     v.numero_orden,
@@ -466,6 +504,8 @@ WHERE NOT EXISTS (
         FROM parametros.parametro existente
         WHERE existente.tipo_parametro_id = tp.id
             AND existente.codigo_abreviacion = v.codigo_abreviacion
-    );
+    )
+-- Issue #91: los ids se asignan en el orden del listado.
+ORDER BY v.numero_orden;
 
 COMMIT;
