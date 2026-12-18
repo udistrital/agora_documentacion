@@ -17,6 +17,10 @@ SET client_encoding TO 'UTF8';
 -- Supuesto : las columnas "id" tienen secuencia/serial (autoincremental).
 -- Fuente   : Resolucion DIAN 000114 de 2020 (compilacion DIAN) y resoluciones
 --            modificatorias 1232/2022 y 86/2023.
+-- Issue #91: lo que crea este script lleva la marca [Semilla: issue #91] en la
+--            descripción, para que 02_rollback solo borre lo creado por él.
+--            Los registros ya existentes (pruebas, #26) no se tocan.
+--            Valida identidad del tipo y asigna los ids en el orden del catálogo.
 -- =============================================================================
 
 BEGIN;
@@ -28,7 +32,7 @@ INSERT INTO parametros.area_tipo
     (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
      fecha_creacion, fecha_modificacion)
 SELECT 'Información Tributaria',
-       'Clasificaciones y catalogos de informacion tributaria',
+       'Clasificaciones y catalogos de informacion tributaria [Semilla: issue #91]',
        'IT',
        TRUE,
        COALESCE((SELECT MAX(numero_orden) FROM parametros.area_tipo), 0) + 1,
@@ -40,6 +44,31 @@ WHERE NOT EXISTS (
     WHERE nombre = 'Información Tributaria'
 );
 
+-- Issue #91: validación de identidad. Detiene la transacción si hay varias áreas
+-- con el nombre, o si en el área hay un tipo con el código CIIU y otro nombre
+-- (o con el nombre y otro código), o duplicados.
+DO $$
+BEGIN
+    IF (SELECT COUNT(*) FROM parametros.area_tipo WHERE nombre = 'Información Tributaria') > 1 THEN
+        RAISE EXCEPTION 'Hay varias áreas Información Tributaria; revise parametros.area_tipo.';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM parametros.tipo_parametro t
+        JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
+        WHERE a.nombre = 'Información Tributaria'
+          AND ((t.codigo_abreviacion = 'CIIU' AND t.nombre IS DISTINCT FROM 'Actividades Económicas (CIIU)')
+            OR (t.nombre = 'Actividades Económicas (CIIU)' AND t.codigo_abreviacion IS DISTINCT FROM 'CIIU'))
+    ) THEN
+        RAISE EXCEPTION 'Conflicto de identidad del tipo CIIU en el área Información Tributaria.';
+    END IF;
+    IF (SELECT COUNT(*) FROM parametros.tipo_parametro t
+        JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
+        WHERE a.nombre = 'Información Tributaria'
+          AND (t.codigo_abreviacion = 'CIIU' OR t.nombre = 'Actividades Económicas (CIIU)')) > 1 THEN
+        RAISE EXCEPTION 'Hay varios tipos CIIU en el área Información Tributaria.';
+    END IF;
+END $$;
+
 -- -----------------------------------------------------------------------------
 -- 2. TIPO_PARAMETRO  (1 registro, asociado al area_tipo anterior)
 --    numero_orden = siguiente disponible dentro del area
@@ -48,7 +77,7 @@ INSERT INTO parametros.tipo_parametro
     (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
      fecha_creacion, fecha_modificacion, area_tipo_id)
 SELECT 'Actividades Económicas (CIIU)',
-       'Actividades economicas CIIU Rev. 4 A.C. adoptadas por la DIAN (RUT)',
+       'Actividades economicas CIIU Rev. 4 A.C. adoptadas por la DIAN (RUT) [Semilla: issue #91]',
        'CIIU',
        TRUE,
        COALESCE((SELECT MAX(tp.numero_orden)
@@ -79,7 +108,7 @@ INSERT INTO parametros.parametro
     (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
      fecha_creacion, fecha_modificacion, tipo_parametro_id, parametro_padre_id)
 SELECT v.nombre,
-       v.descripcion,
+       v.descripcion || ' [Semilla: issue #91]',
        v.codigo_abreviacion,
        TRUE,
        v.numero_orden,
@@ -608,6 +637,8 @@ WHERE NOT EXISTS (
     FROM parametros.parametro p
     WHERE p.tipo_parametro_id = t.id
       AND p.codigo_abreviacion = v.codigo_abreviacion
-);
+)
+-- Issue #91: los ids se asignan en el orden del catálogo.
+ORDER BY v.numero_orden;
 
 COMMIT;
