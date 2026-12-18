@@ -73,14 +73,15 @@ WHERE tipo_forma_pago_id IN (<ids de CONTRAENTREGA y PAGOS_PARCIALES>);
 
 ## 4. Pendientes de decisión
 
-Se tratan en la Issue #91:
+Resuelto en la Issue #91 (2026-12-17):
 
-- Confirmar que Cotizaciones maneja solo estos dos tipos. El código de V1
-  tiene un tercer tipo (porcentaje sin condición, solo con un tipo de
-  contrato) que no está en este catálogo.
-- La descripción de `CONTRAENTREGA` dice "no requiere condición ni
-  porcentaje", pero el CRUD exige ambos y el frontend registra un solo pago
-  del 100 % con condición. Su corrección se haría con un script aparte.
+- Cotizaciones maneja solo estos dos tipos. El anticipo de V1 tiene una sola
+  solicitud en producción (2020), que combina anticipo y pagos parciales; se
+  migra como `PAGOS_PARCIALES`.
+- La descripción de `CONTRAENTREGA` pasa a "Pago único del 100 % del valor pactado contra la condición de entrega.",
+  aprobada por el líder técnico. El insert la corrige también donde el valor
+  ya estaba cargado (paso 4), sin cambiar el id. Aplicado en pruebas el
+  2026-12-17.
 
 ## 5. Prueba de la versión única (2026-12-15)
 

@@ -200,6 +200,8 @@ WHERE NOT EXISTS (
     SELECT 1 FROM parametros.parametro p
     WHERE p.tipo_parametro_id = t.id
       AND (p.codigo_abreviacion = v.codigo_abreviacion OR p.nombre = v.nombre)
-);
+)
+-- Los ids se asignan en el orden del catálogo.
+ORDER BY v.numero_orden;
 
 COMMIT;

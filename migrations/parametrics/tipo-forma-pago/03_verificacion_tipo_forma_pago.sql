@@ -337,3 +337,27 @@ WHERE a.codigo_abreviacion = 'COTIZACIONES'
   AND a.nombre = 'Gestión de Cotizaciones'
   AND t.codigo_abreviacion = 'TIP_FOR_PAG_COT'
 ORDER BY p.numero_orden, p.id;
+
+
+-- =============================================================================
+-- 9. DESCRIPCION DE CONTRAENTREGA (Issue #91)
+-- Debe decir OK.
+-- =============================================================================
+
+SELECT
+    p.id AS parametro_id,
+    p.descripcion,
+    CASE
+        WHEN p.descripcion = 'Pago único del 100 % del valor pactado contra la condición de entrega. [Semilla: issue #41]'
+            THEN 'OK'
+        ELSE 'DESCRIPCION_DISTINTA'
+    END AS resultado
+FROM parametros.parametro p
+INNER JOIN parametros.tipo_parametro t
+    ON t.id = p.tipo_parametro_id
+INNER JOIN parametros.area_tipo a
+    ON a.id = t.area_tipo_id
+WHERE a.codigo_abreviacion = 'COTIZACIONES'
+  AND a.nombre = 'Gestión de Cotizaciones'
+  AND t.codigo_abreviacion = 'TIP_FOR_PAG_COT'
+  AND p.codigo_abreviacion = 'CONTRAENTREGA';
