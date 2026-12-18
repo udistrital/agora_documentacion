@@ -1,3 +1,4 @@
+SET client_encoding TO 'UTF8';
 -- =============================================================================
 -- Script   : 01_insert_unidad_ejecutora_cotizacion.sql
 -- Catálogo : Unidad Ejecutora de Cotización
@@ -6,6 +7,9 @@
 -- Motor    : PostgreSQL | Esquema: parametros
 -- Orden    : area_tipo -> tipo_parametro -> parametro
 -- Idempotente: sí; identifica registros por código de abreviación.
+-- Issue #91: se fija la codificación del cliente y los ids se asignan en el orden
+--            del catálogo. La marca de procedencia [Semilla: UND_EJEC_COT] se
+--            conserva porque ya está cargada así en pruebas (2026-12-09).
 -- =============================================================================
 BEGIN;
 
@@ -128,6 +132,8 @@ WHERE NOT EXISTS (
     SELECT 1 FROM parametros.parametro p
     WHERE p.tipo_parametro_id = t.id
       AND (p.codigo_abreviacion = v.codigo_abreviacion OR p.nombre = v.nombre)
-);
+)
+-- Issue #91: los ids se asignan en el orden del catálogo.
+ORDER BY v.numero_orden;
 
 COMMIT;

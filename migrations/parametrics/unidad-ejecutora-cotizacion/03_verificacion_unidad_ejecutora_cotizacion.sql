@@ -1,3 +1,4 @@
+SET client_encoding TO 'UTF8';
 -- =============================================================================
 -- Script   : 03_verificacion_unidad_ejecutora_cotizacion.sql
 -- Esperado : 2 valores únicos en el catálogo Unidad Ejecutora de Cotización.
@@ -71,3 +72,16 @@ WHERE a.nombre = 'Gestión de Cotizaciones'
   AND t.codigo_abreviacion = 'UND_EJEC_COT'
 GROUP BY p.nombre
 HAVING COUNT(*) > 1;
+
+-- 5 (Issue #91). Procedencia. MARCA_UND_EJEC_COT = creado por este cargue (lo
+-- único que borra el rollback); SIN_MARCA = preexistente. Esperado: 2 con marca.
+SELECT CASE WHEN p.descripcion LIKE '%[Semilla: UND_EJEC_COT]%'
+            THEN 'MARCA_UND_EJEC_COT' ELSE 'SIN_MARCA' END AS procedencia,
+       COUNT(*) AS valores
+FROM parametros.parametro p
+JOIN parametros.tipo_parametro t ON t.id = p.tipo_parametro_id
+JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
+WHERE a.nombre = 'Gestión de Cotizaciones'
+  AND t.codigo_abreviacion = 'UND_EJEC_COT'
+GROUP BY 1
+ORDER BY 1;
