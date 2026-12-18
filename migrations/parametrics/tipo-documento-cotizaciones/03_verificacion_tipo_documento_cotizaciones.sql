@@ -30,9 +30,9 @@ WITH esperados(codigo_abreviacion, nombre, numero_orden) AS (
     ('ESTUDIOS_PREVIOS', 'Estudios previos', 1),
     ('ANEXO_TECNICO', 'Anexo técnico', 2),
     ('CDP', 'Certificado de disponibilidad presupuestal (CDP)', 3),
-    ('DOC_INFOR', 'DOCUMENTACIÓN INFORMATIVA', 4),
-    ('DOC_REQ', 'DOCUMENTACIÓN REQUERIDA', 5),
-    ('DOC_COMP', 'DOCUMENTACIÓN COMPLEMENTARIA', 6)
+    ('DOC_INFOR', 'Documentación informativa', 4),
+    ('DOC_REQ', 'Documentación requerida', 5),
+    ('DOC_COMP', 'Documentación complementaria', 6)
 )
 SELECT e.codigo_abreviacion,
        e.nombre AS nombre_esperado,
@@ -52,7 +52,7 @@ LEFT JOIN parametros.parametro p
   ON p.tipo_parametro_id = t.id AND p.codigo_abreviacion = e.codigo_abreviacion
 ORDER BY e.numero_orden;
 
--- 3. Conteo esperado: 3 parámetros dentro del alcance de solicitud/publicación.
+-- 3. Conteo esperado: 6 parámetros dentro del alcance de solicitud/publicación.
 SELECT COUNT(*) AS cantidad_encontrada,
        6 AS cantidad_esperada,
        CASE WHEN COUNT(*) = 6 THEN 'OK' ELSE 'REVISAR' END AS resultado
