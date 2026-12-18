@@ -1,76 +1,53 @@
-# Resultado de decisión — Issue #86
+# Resultado de la decisión (`RES_DEC_COT`) — Issue #91
 
-## 1. Referencia del modelo
+## 1. Estado
 
-El modelo extendido de la Issue #73 define el campo:
+Scripts escritos y probados. **La lista de valores está pendiente de confirmación** por el equipo y por funcionamiento. Cuando se confirme, solo se ajustan los bloques de valores de los tres scripts.
 
-`cotizaciones.decision_solicitante.resultado_id`
+## 2. Propósito
 
-La referencia apunta a `parametros.parametro.id`.
+Catálogo de la respuesta del solicitante a la cotización de cada proveedor, en el área `COTIZACIONES` de Parámetros. Lo referencia `cotizaciones.decision_solicitante.resultado_id`, que es **obligatorio** (sin llave foránea). Sin este catálogo no se puede registrar ninguna decisión.
 
-La matriz de Cotizaciones relaciona este campo con el atributo de origen:
+## 3. Origen en V1
 
-`respuesta_cotizacion_solicitant.resultado`
+| Id V1 | Valor en `agora.resultado_cotizacion` | Decisiones en producción |
+|---:|---|---:|
+| 1 | APROBADO | 1.401 |
+| 2 | RECHAZADO | 774.899 |
+| 3 | RECOTIZAR | 0 |
 
-Esta correspondencia identifica el origen y destino técnico, pero no define por sí sola los valores del catálogo.
+Fuente: `validacion/issue_91/consultas/03_v1_produccion.txt`, 7.1 y 7.2. `RECOTIZAR` no tiene registros y no aparece en el modelo propuesto (#32) ni en el MF, por eso no se incluye. El análisis completo está en `validacion/issue_91/paquete_07_resultado_decision.md`.
 
-## 2. Evidencia funcional disponible
+## 4. Valores propuestos (pendientes de confirmación)
 
-El análisis documentado de la Issue #18 identifica tres resultados de respuesta por proveedor:
+| Orden | Código | Nombre | Descripción | Id V1 |
+|---:|---|---|---|---:|
+| 1 | `APROBADO` | Aprobado | El solicitante aprobó la cotización del proveedor. | 1 |
+| 2 | `RECHAZADO` | Rechazado | El solicitante rechazó la cotización del proveedor. | 2 |
 
-- `APROBADO`
-- `RECHAZADO`
-- `RECOTIZAR`
+Tipo: `RES_DEC_COT` "Resultado de la decisión". Las descripciones del tipo y de los valores llevan la marca `[Semilla: issue #91]`.
 
-Estos valores corresponden a resultados de respuesta del proveedor. La evidencia disponible no demuestra que sean los valores del catálogo requerido por `decision_solicitante.resultado_id`.
+## 5. Scripts
 
-La matriz aporta Aprobado y Rechazado como ejemplos, pero no constituye una definición funcional aprobada ni una lista definitiva.
+| Archivo | Qué hace |
+|---|---|
+| `01_insert.sql` | Crea el área `COTIZACIONES` si falta (como en producción), el tipo y los valores que no existan. No fija ids; los asigna en el orden del catálogo. Una segunda ejecución no cambia nada |
+| `02_rollback.sql` | Elimina solo los valores y el tipo con la marca `[Semilla: issue #91]`. Se cancela si hay duplicados o dependencias en `parametros`. Conserva el área |
+| `03_verification.sql` | Solo lectura: identidad del área y el tipo, valores esperados, adicionales, duplicados, conteo y procedencia |
 
-## 3. Evidencia del contrato Swagger
+Para cambiar la lista, ajustar a la vez:
+- `01_insert.sql`, paso 3 (bloque `VALUES`).
+- `02_rollback.sql`, lista de validación y lista del `DELETE`.
+- `03_verification.sql`, secciones 2, 3 y 6.
 
-El contrato `cotizaciones_mid/docs/contratos/cotizaciones_crud/swagger.yml` define la entidad `models.DecisionSolicitante` con los siguientes atributos relevantes:
+Antes del rollback en un ambiente con decisiones, confirmar en la base de Cotizaciones que ningún `resultado_id` usa estos ids.
 
-- `ResultadoId`: identificador entero del resultado.
-- `RelSolicitudCotizacionProveedorId`: relación con `models.RelSolicitudCotizacionProveedor`.
-- `MensajeAProveedor`: mensaje dirigido al proveedor.
-- `Activo`: indicador de activación del registro.
+## 6. Pruebas
 
-La entidad relacionada `models.RelSolicitudCotizacionProveedor` contiene:
+Ver `validacion/issue_91/paquete_07_resultado_decision.md`, sección 9.
 
-- `MstSolicitudCotizacionId`: relación con la solicitud de cotización.
-- `ProveedorId`: identificador del proveedor.
-- `NotificacionId`: relación con la notificación.
+## 7. Pendiente
 
-Esta estructura evidencia que la decisión está asociada a una relación entre solicitud de cotización y proveedor.
-
-El contrato no documenta los códigos, descripciones ni reglas funcionales de los posibles resultados.
-
-La búsqueda realizada en `cotizaciones_crud` y `agora_mid` no encontró una implementación Go ni una definición SQL de `DecisionSolicitante`. La evidencia localizada corresponde al contrato Swagger.
-
-## 4. Distinción funcional
-
-No se debe equiparar automáticamente `decision_solicitante.resultado_id` con `respuesta_cotizacion_solicitante.resultado`.
-
-La Issue #18 identifica `APROBADO`, `RECHAZADO` y `RECOTIZAR` como resultados de respuesta del proveedor. No existe evidencia suficiente para trasladar esos valores al catálogo de resultados de decisión del solicitante.
-
-## 5. Pendientes de validación
-
-1. Confirmar el significado funcional de cada resultado de decisión.
-2. Identificar los códigos y descripciones aprobados.
-3. Confirmar si existe un catálogo institucional reutilizable.
-4. Determinar si los resultados de respuesta del proveedor y los resultados de decisión comparten catálogo o son independientes.
-5. Confirmar la implementación física de la entidad y su referencia a Parámetros.
-
-## 6. Estado de los scripts
-
-- `01_insert.sql`: plantilla pendiente de definición funcional e institucional.
-- `02_rollback.sql`: pendiente de la implementación del INSERT.
-- `03_verification.sql`: pendiente de definir los valores esperados.
-
-No ejecutar estos archivos mientras permanezcan sin implementación.
-
-## 7. Conclusión
-
-La documentación disponible identifica la referencia técnica y algunos ejemplos, pero no permite establecer con seguridad los valores del catálogo de resultado de decisión.
-
-La implementación SQL queda pendiente de confirmación funcional e institucional. No se deben insertar automáticamente `APROBADO`, `RECHAZADO` ni `RECOTIZAR` en este catálogo.
+- Confirmar con el equipo que `RECOTIZAR` no pasa a V2.
+- Confirmar con funcionamiento que en V1 no se usaba la recotización por otra vía.
+- Fuera del catálogo: el resultado de la validación del ordenador no tiene campo en el CRUD actual (se trata en el #84).

@@ -1,5 +1,7 @@
 # Método de selección — Issue #86
 
+> **Aclaración (Issue #91, 2026-12-17).** Se propone **no crear este catálogo** y eliminar el paquete, pendiente de confirmación del equipo. Mientras tanto, los scripts siguen siendo plantillas sin implementación y no deben ejecutarse. Ver la sección 8.
+
 ## 1. Propósito
 
 Documentar el catálogo de métodos de selección requerido por el módulo de Cotizaciones y su correspondencia con los catálogos institucionales existentes.
@@ -81,3 +83,22 @@ No contienen operaciones SQL de inserción, eliminación ni verificación. No ej
 ## 7. Conclusión
 
 El paquete está preparado únicamente como estructura documental. La implementación SQL depende de la confirmación funcional e institucional del catálogo y de la revisión de los registros existentes en Parámetros.
+
+## 8. Revisión de la Issue #91 (2026-12-17)
+
+**Propuesta: no crear el catálogo.** Pendiente de confirmación del equipo y de funcionamiento.
+
+| Fuente | Hallazgo |
+|---|---|
+| V1 en producción | `agora.forma_seleccion` tiene 1 MEDIA ARITMÉTICA, 2 MEDIA GEOMÉTRICA y 3 MENOR PRECIO, pero `objeto_cotizacion.forma_seleccion_id` está vacío en las 2.452 solicitudes (2018 a 2026). V1 nunca lo registró: no hay nada que migrar |
+| CRUD | `hist_mst_solicitud_cotizacion.metodo_seleccion_id` es opcional y sin llave foránea |
+| MF y MID | Ninguna pantalla pide ni envía el campo; el MID lo pasa al CRUD si llega |
+| Parámetros | `MS` (Modalidad de Selección) es la modalidad de contratación, no el método para escoger la cotización; no sirve |
+| Issues | La #34 dejó abierto si existe un método de selección; sin respuesta desde el 2026-10-23 |
+
+Consecuencias:
+- El campo queda opcional y sin catálogo.
+- Si el equipo confirma, se elimina la carpeta, como el paquete `estados-historial-solicitud`.
+- Si más adelante la evaluación usa un método, el catálogo se crea en una issue nueva con el patrón de los demás catálogos de `COTIZACIONES`.
+
+Detalle y fuentes: `validacion/issue_91/paquete_06_metodo_seleccion.md`.
