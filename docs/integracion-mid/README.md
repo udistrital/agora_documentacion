@@ -192,7 +192,7 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 
 ### Contrato de la operación del maestro
 
-- **Ruta.** `mid/solicitud-cotizacion/[{id}[/detalle[/{id}]]]`, con verbos `POST`, `GetAll`, `Get`, `Put` y `Delete`. Cuerpo completo en cada escritura. El listado se cambió el 3 de diciembre a `/v1/solicitudes-cotizacion/solicitante|encargado/:terceroId` (ver `historia_1/payloads.md`, §4.3).
+- **Ruta.** Ítems: `/v1/solicitud/detalle/{id}` y `/v1/solicitud/detalle/{id}/{detalleId}`, con verbos `POST`, `GetAll`, `Put` y `Delete`. Los parámetros van al final de la ruta (cambio `refactor-rutas-parametros-final`, 19 de diciembre de 2026). Cuerpo completo en cada escritura. El listado se cambió el 3 de diciembre a `/v1/solicitudes-cotizacion/solicitante|encargado/:terceroId` (ver `historia_1/payloads.md`, §4.3).
 - **Inexistente.** Una solicitud bien formada pero inexistente responde `404`.
 
 ### Cambios de modelo del CRUD acordados y pendientes
@@ -203,6 +203,15 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 | Campo autorreferencial a la versión en el histórico `mst` | Acordado, pendiente de implementar |
 | Tabla `documento` y tabla de rompimiento con solicitudes/cotizaciones; metadatos en `gestor_documental` | Acordado, pendiente de implementar |
 | Tabla `documentos_requeridos` asociada a `mst_solicitud_cotizacion`, con bandera obligatorio/complementario y descripción | Acordado, pendiente de implementar |
+
+## Decisiones y verificación del 19 de diciembre (rutas con parámetros al final, #110)
+
+- **Convención.** Los parámetros de ruta van al final del endpoint. Surge de la review de `cotizaciones_mid` PR #10. El equipo confirmó que aplica a todas las rutas, se hace bajo la issue 110 e incluye las rutas de la issue 93. Opción A: segmentos fijos y parámetros consecutivos al final, por ejemplo `/v1/solicitud/detalle/{id}/{detalleId}`. No se mantienen alias de las rutas anteriores, y el MID y el MF se despliegan juntos.
+- **Rutas del MID.** Ítems: `GET` y `POST /v1/solicitud/detalle/{id}`, `PUT` y `DELETE /v1/solicitud/detalle/{id}/{detalleId}`. Cargue: `POST /v1/solicitud/detalle/cargue-masivo/{id}`. Cancelación: `POST /v1/solicitud/cancelar/{id}`. No cambian `/v1/solicitud`, `/v1/solicitud/{id}` ni `/v1/documento/solicitud/...`.
+- **Cambio del MID.** Archivado en `cotizaciones_mid:openspec/changes/archive/2026-12-19-refactor-rutas-parametros-final/`. Sincronizó dos specs: `items-solicitud-cotizacion` (con el escenario de ruta anterior sin uso) y `cargue-masivo-items-solicitud`.
+- **Cambio del MF.** Plan en `plans/issue-110/refactor-rutas-parametros-final/tasks.md`. Cambian las llamadas de `solicitud-items-mid.service.ts` y `solicitud-cotizacion-mid.service.ts` en `gestion_cotizaciones_mf`. La copia en `gestion_proveedores_cotizaciones_mf` queda fuera del cambio. Pruebas del MF: 251 en verde.
+- **Verificación.** `commentarios/verificacion/verificacion_19-12-2026-02.md` registra el MID con las rutas nuevas: rechazos comparados con la ruta anterior y escrituras exitosas. `commentarios/verificacion/verificacion_19-12-2026-03.md` registra la verificación de interfaz del MF contra el MID con las rutas nuevas, con la versión 388, y la equivalencia HTTP de las seis operaciones del MF. Quedan sin marcar la sesión del root y DevTools.
+- **Pendientes.** Confirmar con el equipo del MID la lista final de rutas, confirmar que el API Store y los clientes externos no llaman a las rutas anteriores, y acordar la fecha del despliegue conjunto. Estas dudas están en `design.md` de ambos cambios. El repositorio `cotizaciones_mid` no tiene carpeta `swagger/`, así que la publicación hacia el API Store también debe confirmarse.
 
 ## Decisiones y verificación del 19 de diciembre (estados de cotización, #124)
 
@@ -398,6 +407,10 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 - [Verificación en la interfaz del cargue masivo, 17 de diciembre (ejecución parcial)](commentarios/verificacion/verificacion_16-12-2026-02.md)
 - [Verificación de estados de cotización, 19 de diciembre (#124)](commentarios/verificacion/verificacion_19-12-2026-01.md)
 - [Plan de estados de cotización en el CRUD, #124 (plan sin spec)](plans/issue-124/impl-estados-cotizacion/tasks.md)
+- [Plan del MF con rutas con parámetros al final, #110 (plan sin spec)](plans/issue-110/refactor-rutas-parametros-final/tasks.md)
+- Rutas con parámetros al final en el MID, #110 (archivado el 19 de diciembre): `cotizaciones_mid:openspec/changes/archive/2026-12-19-refactor-rutas-parametros-final/`
+- [Verificación del MID con rutas nuevas, 19 de diciembre](commentarios/verificacion/verificacion_19-12-2026-02.md)
+- [Verificación de interfaz del MF y equivalencia HTTP, 19 de diciembre](commentarios/verificacion/verificacion_19-12-2026-03.md)
 
 ## Secuencia de lectura recomendada
 

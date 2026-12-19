@@ -37,6 +37,8 @@ Verificar lo siguiente y reportar al usuario lo que no coincida con lo esperado:
   | `gestion_cotizaciones_mf` | 4204 | Responde 200 |
   | `agora_root_mf` | 4200 | Responde 200 |
 
+  Desde el 19 de diciembre, la ruta de ítems de la tabla es `GET /v1/solicitud/detalle/999999`, y responde 404 para una versión inexistente. La ruta `GET /v1/solicitud/999999/detalle` ya no existe. La fila de la tabla conserva la verificación del 11 de diciembre.
+
   El `.env.example` de `cotizaciones_mid` todavía define el CRUD en `8082`. El puerto vigente del CRUD es `8085`. Esa corrección sigue pendiente.
 
 ## 4. Registro de documentos conocidos
