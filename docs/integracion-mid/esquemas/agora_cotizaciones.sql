@@ -59,6 +59,7 @@ CREATE TABLE "cotizaciones"."hist_mst_cotizacion" (
   "soporte_cotizacion" uuid NOT NULL,
   "registro_actual" boolean NOT NULL,
   "anterior_id" integer,
+  "estado_id" integer NOT NULL,
   "activo" boolean NOT NULL DEFAULT (true),
   "fecha_creacion" timestamp NOT NULL DEFAULT (now()),
   "usuario_creacion_id" integer,
@@ -75,7 +76,7 @@ CREATE TABLE "cotizaciones"."hist_mst_solicitud_cotizacion" (
   "fecha_procesamiento" timestamp,
   "estado_id" integer NOT NULL,
   "unidad_ejecutora_id" integer,
-  "tipo_necesidad_id" integer,
+  "tipo_bien_servicio_id" integer,
   "titulo" text,
   "fecha_apertura" date,
   "fecha_cierre" date,
@@ -280,6 +281,7 @@ CREATE TABLE "cotizaciones"."rel_hist_mst_det_cotizacion" (
 
 CREATE TABLE "cotizaciones"."documento" (
   "id" serial PRIMARY KEY,
+  "nombre" text,
   "tipo_documento_id" integer NOT NULL,
   "enlace" text NOT NULL,
   "activo" boolean NOT NULL DEFAULT (true),
@@ -307,6 +309,19 @@ CREATE TABLE "cotizaciones"."documento_cotizacion" (
   "documento_requerido_id" integer NOT NULL,
   "cotizacion_id" integer NOT NULL,
   "documento_id" integer NOT NULL,
+  "activo" boolean NOT NULL DEFAULT (true),
+  "fecha_creacion" timestamp NOT NULL DEFAULT (now()),
+  "usuario_creacion_id" integer,
+  "fecha_modificacion" timestamp,
+  "usuario_modificacion_id" integer
+);
+
+CREATE TABLE "cotizaciones"."hist_mst_cotizacion_estado_hist" (
+  "id" serial PRIMARY KEY,
+  "responsable_tercero_id" integer NOT NULL,
+  "justificacion" text NOT NULL,
+  "estado_hist_id" integer NOT NULL,
+  "hist_mst_cotizacion_id" integer NOT NULL,
   "activo" boolean NOT NULL DEFAULT (true),
   "fecha_creacion" timestamp NOT NULL DEFAULT (now()),
   "usuario_creacion_id" integer,
@@ -368,6 +383,8 @@ CREATE INDEX "idx_hist_mst_cotizacion_mst_cotizacion_id" ON "cotizaciones"."hist
 
 CREATE INDEX "idx_hist_mst_cotizacion_anterior_id" ON "cotizaciones"."hist_mst_cotizacion" ("anterior_id");
 
+CREATE INDEX "idx_hist_mst_cotizacion_estado_id" ON "cotizaciones"."hist_mst_cotizacion" ("estado_id");
+
 CREATE INDEX "idx_hist_mst_cotizacion_activo" ON "cotizaciones"."hist_mst_cotizacion" ("activo");
 
 CREATE INDEX "idx_hist_mst_cotizacion_fecha_creacion" ON "cotizaciones"."hist_mst_cotizacion" ("fecha_creacion");
@@ -385,6 +402,8 @@ CREATE INDEX "idx_hist_mst_solicitud_cotizacion_mst_solicitud_cotizacion_id" ON 
 CREATE INDEX "idx_hist_mst_solicitud_cotizacion_estado_id" ON "cotizaciones"."hist_mst_solicitud_cotizacion" ("estado_id");
 
 CREATE INDEX "idx_hist_mst_solicitud_cotizacion_unidad_ejecutora_id" ON "cotizaciones"."hist_mst_solicitud_cotizacion" ("unidad_ejecutora_id");
+
+CREATE INDEX "idx_hist_mst_solicitud_cotizacion_tipo_bien_servicio_id" ON "cotizaciones"."hist_mst_solicitud_cotizacion" ("tipo_bien_servicio_id");
 
 CREATE INDEX "idx_hist_mst_solicitud_cotizacion_medio_pago_id" ON "cotizaciones"."hist_mst_solicitud_cotizacion" ("medio_pago_id");
 
@@ -690,6 +709,24 @@ CREATE INDEX "idx_documento_cotizacion_fecha_modificacion" ON "cotizaciones"."do
 
 CREATE INDEX "idx_documento_cotizacion_usuario_modificacion_id" ON "cotizaciones"."documento_cotizacion" ("usuario_modificacion_id");
 
+CREATE INDEX "pk_hist_mst_cotizacion_estado_hist" ON "cotizaciones"."hist_mst_cotizacion_estado_hist" ("id");
+
+CREATE INDEX "idx_hist_mst_cotizacion_estado_hist_responsable_tercero_id" ON "cotizaciones"."hist_mst_cotizacion_estado_hist" ("responsable_tercero_id");
+
+CREATE INDEX "idx_hist_mst_cotizacion_estado_hist_estado_hist_id" ON "cotizaciones"."hist_mst_cotizacion_estado_hist" ("estado_hist_id");
+
+CREATE INDEX "idx_hist_mst_cotizacion_estado_hist_hist_mst_cotizacion_id" ON "cotizaciones"."hist_mst_cotizacion_estado_hist" ("hist_mst_cotizacion_id");
+
+CREATE INDEX "idx_hist_mst_cotizacion_estado_hist_activo" ON "cotizaciones"."hist_mst_cotizacion_estado_hist" ("activo");
+
+CREATE INDEX "idx_hist_mst_cotizacion_estado_hist_fecha_creacion" ON "cotizaciones"."hist_mst_cotizacion_estado_hist" ("fecha_creacion");
+
+CREATE INDEX "idx_hist_mst_cotizacion_estado_hist_usuario_creacion_id" ON "cotizaciones"."hist_mst_cotizacion_estado_hist" ("usuario_creacion_id");
+
+CREATE INDEX "idx_hist_mst_cotizacion_estado_hist_fecha_modificacion" ON "cotizaciones"."hist_mst_cotizacion_estado_hist" ("fecha_modificacion");
+
+CREATE INDEX "idx_hist_mst_cotizacion_estado_hist_usuario_modificacion_id" ON "cotizaciones"."hist_mst_cotizacion_estado_hist" ("usuario_modificacion_id");
+
 COMMENT ON COLUMN "cotizaciones"."forma_pago"."usuario_creacion_id" IS 'Posible referencia externa a Terceros CRUD';
 
 COMMENT ON COLUMN "cotizaciones"."forma_pago"."usuario_modificacion_id" IS 'Posible referencia externa a Terceros CRUD';
@@ -782,6 +819,10 @@ COMMENT ON COLUMN "cotizaciones"."documento_cotizacion"."usuario_creacion_id" IS
 
 COMMENT ON COLUMN "cotizaciones"."documento_cotizacion"."usuario_modificacion_id" IS 'Posible referencia externa a Terceros CRUD';
 
+COMMENT ON COLUMN "cotizaciones"."hist_mst_cotizacion_estado_hist"."usuario_creacion_id" IS 'Posible referencia externa a Terceros CRUD';
+
+COMMENT ON COLUMN "cotizaciones"."hist_mst_cotizacion_estado_hist"."usuario_modificacion_id" IS 'Posible referencia externa a Terceros CRUD';
+
 ALTER TABLE "cotizaciones"."forma_pago" ADD CONSTRAINT "fk_forma_pago_mst_solicitud_cotizacion" FOREIGN KEY ("mst_solicitud_cotizacion_id") REFERENCES "cotizaciones"."mst_solicitud_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "cotizaciones"."hist_det_solicitud_cotizacion" ADD CONSTRAINT "fk_hist_det_solicitud_cotizacion_mst_solicitud_cotizacion" FOREIGN KEY ("mst_solicitud_cotizacion_id") REFERENCES "cotizaciones"."mst_solicitud_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
@@ -839,3 +880,5 @@ ALTER TABLE "cotizaciones"."documento_cotizacion" ADD CONSTRAINT "fk_documento_c
 ALTER TABLE "cotizaciones"."documento_cotizacion" ADD CONSTRAINT "fk_documento_cotizacion_mst_cotizacion" FOREIGN KEY ("cotizacion_id") REFERENCES "cotizaciones"."mst_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "cotizaciones"."documento_cotizacion" ADD CONSTRAINT "fk_documento_cotizacion_documento" FOREIGN KEY ("documento_id") REFERENCES "cotizaciones"."documento" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "cotizaciones"."hist_mst_cotizacion_estado_hist" ADD CONSTRAINT "fk_hist_mst_cotizacion_estado_hist_hist_mst_cotizacion" FOREIGN KEY ("hist_mst_cotizacion_id") REFERENCES "cotizaciones"."hist_mst_cotizacion" ("id") DEFERRABLE INITIALLY IMMEDIATE;

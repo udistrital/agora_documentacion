@@ -22,9 +22,7 @@ Cotizaciones.
 
 ### [#79 — Registro y actualización en MID](https://github.com/udistrital/agora_documentacion/issues/79)
 
-La issue continúa abierta. Su implementación está en el PR #7 de `agora_mid`
-(rama `feature/issue-79/implementacion-endpoints-registro-proveedores`), abierto
-a la fecha de corte. Aunque sus subtareas están marcadas, los criterios
+La issue continúa abierta. Su implementación está en `agora_mid`. Aunque sus subtareas están marcadas, los criterios
 de aceptación no aparecen cerrados; por tanto, distinguir avance reportado de
 integración aprobada.
 
@@ -70,11 +68,10 @@ se repite automáticamente. Aplicar esa regla a Cotizaciones requiere
 aprobación explícita: puede no ser el contrato correcto para todas las
 operaciones.
 
-**Ruta verificada:** el MID usa el plural `/v1/proveedores/...`. El router de la
-rama `feature/issue-79/implementacion-endpoints-registro-proveedores` de `agora_mid`
-registra `/v1/proveedores/consulta` y no registra la forma singular. El cliente del MF
-llamaba la singular (`POST /v1/proveedor/consulta`) en `develop` y en `feature/issue-67`.
-El commit `5cfece0` de `feature/issue-67` la cambió al plural, y ya no queda la forma
+**Ruta verificada:** el MID usa el plural `/v1/proveedores/...`. El router de
+`agora_mid` registra `/v1/proveedores/consulta` y no registra la forma singular. El cliente del MF
+llamaba la singular (`POST /v1/proveedor/consulta`).
+El commit `5cfece0` del MF la cambió al plural, y ya no queda la forma
 singular en `src`. También hay una diferencia de contrato: #75 consulta por
 ID de proveedor (`{"id": 1}`) y #79 consulta por `TerceroId` o documento. Son
 operaciones distintas aunque compartan nombre; no reutilizar el cliente de #75 sin

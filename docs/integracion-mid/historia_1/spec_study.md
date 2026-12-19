@@ -2,11 +2,11 @@
 
 Fecha de corte: 1 de diciembre de 2026. Alcance: solo planeación. No se modificó código ni specs de `agora_mid`.
 
-Las rutas sin prefijo de repositorio son relativas a `agora_mid` (rama de referencia `feature/issue-79/implementacion-endpoints-registro-proveedores`). Ver la convención de referencias en `README.md`.
+Las rutas sin prefijo de repositorio son relativas a `agora_mid`. Ver la convención de referencias en `README.md`.
 
 ## 1. Método y lectura
 
-- **Procedencia verificada en git (1 de diciembre):** el árbol está en `feature/issue-79/implementacion-endpoints-registro-proveedores`, que es la rama de referencia que indica el plan. Cinco de las specs leídas solo existen en esa rama (`caracterizacion-*`, `consulta-proveedor`, `cuenta-bancaria-proveedor`, `registro-proveedor-juridica`). Las specs `gestion-proveedores-crud-cliente` y `terceros-crud-cliente` son idénticas a `develop`. `registro-proveedor-natural` no coincide con `develop` (616 líneas agregadas y 150 eliminadas), así que la versión leída no está integrada.
+- **Procedencia:** las specs citadas son las de `agora_mid:openspec/specs/` en la versión que se leyó. Al retomar, confirmar con el usuario la versión que aplica.
 - **Descripción de las specs vigentes** (`openspec/specs/`, 8 archivos): propósito, alcance y excluidos de cada una.
 - **Descripción de los cambios activos** que aún no están archivados (`openspec/changes/implementar-registro-natural-dominio-1/` y `implementar-registro-juridico-dominio-1/`): proposal.
 - **Búsqueda por palabras clave** en todo `agora_mid`: reintento, retry, backoff, idempotencia, timeout, reconciliación, y nombres de host de configuración.
@@ -136,7 +136,7 @@ Cada cambio sigue el procedimiento del plan: proposal, specs, design (con la dec
 | Visibilidad del listado (duda 9) | Spec `consulta-solicitud-cotizacion`. | Cerrada (2 de diciembre): el creador ve sus solicitudes; el encargado (ordenador) ve aquellas en que figura como encargado. No hay más reglas. El MF resuelve el tercero del encargado. |
 | Tipos de `plan_accion`, `numero_necesidad` y `criterio_seleccion` (dudas 2, 4 y 5) | DTO de la necesidad. | Parcial. `plan_accion` sigue abierto (se revisa el 3 de diciembre). `tipo_necesidad` viene de SICAPITAL como agrupador. |
 | Código del estado de borrador en `parametros` | Regla de que solo se editan borradores. | Abierto: los códigos de parámetros se mantienen abiertos por ahora y se definirán en archivo de configuración, para actualizarse luego. |
-| Base del motor de escritura | El código de `clients`, `config`, `helper` y `responses` está en la rama de referencia, incluido el motor `helper/write_engine.go`. Verificado el 2 de diciembre: no está en `develop` ni en `origin/develop`. Difiere de `origin/base_engine/master` en 30 líneas de `helper/write_engine.go` (solo añade líneas). Los commits que tocan el motor (por ejemplo `24e677a`, `a2dc118`, `566e2cd`) siguen en la historia de la rama. `helper/write_engine.go` aparece por primera vez en `24e677a` (25/11/2026, "agregar primeros endpoints datos basicos"). El hash `0daf1f1` tiene el mismo mensaje y fecha, pero no está en ninguna rama: es probablemente el hash anterior al rebase. El plan descartó `base_engine/*` como fuente. | Decidir si el motor se mantiene en la rama de referencia. Si se descarta, la historia 1 escribe su cliente sin el motor. |
+| Base del motor de escritura | El código de `clients`, `config`, `helper` y `responses` está en `agora_mid`, incluido el motor `helper/write_engine.go`. El plan descartó `base_engine/*` como fuente. | Decidir si el motor se mantiene en `agora_mid`. Si se descarta, la historia 1 escribe su cliente sin el motor. |
 | Verbo de actualización | Verificado el 2 de diciembre: el CRUD de cotizaciones no tiene ruta `PATCH` (solo lo permite la configuración CORS). `helper/write_engine.go` documenta `WriteVerbUpdate` como PATCH, pero ningún código lo invoca. `clients/http_client.go` define `Patch`, sin usos en `services/`. | La historia 1 usa PUT con objeto completo. El MF envía el objeto completo en cada guardado; una versión se modifica con PUT hasta que cambie de estado y el id de la versión viaja en el cuerpo. Ver sección 9. |
 | Convención de ruta | El listado podía ser `GET` con filtros o `POST` como `consulta-proveedor`. | Cerrada (2 de diciembre) para el maestro: la ruta es `mid/solicitud-cotizacion/[{id}[/detalle[/{id}]]]` con verbos `POST`, `GetAll`, `Get`, `Put` y `Delete`, con cuerpo completo en cada escritura. Superada para el listado el 3 de diciembre: las rutas son `/v1/solicitudes-cotizacion/solicitante/:terceroId` y `/encargado/:terceroId`. Una solicitud bien formada pero inexistente responde `404`. |
 
@@ -146,14 +146,14 @@ Cada cambio sigue el procedimiento del plan: proposal, specs, design (con la dec
 - **Clave de parámetros (resuelta).** La cadena real es `PARAMETROS_CRUD_SERVICE` → `conf/app.conf` → `config.Load` → `urls["parametros"]` → inyección en `NewParametrosService` (`main.go`). El `ParametrosService` recibe la URL base inyectada y no lee una clave. `ParamtrosCrudHost` es una errata en `conf/app.conf` y en los cambios activos de proveedores; las specs publicadas ya usan `PARAMETROS_CRUD_SERVICE`.
 - **Errata en `DigitoVerificacion`.** El spec de proveedores pide corregir `DigitoVerficacion` en `config/terceros/objetos_datos_identificacion.yaml`. Esa corrección sigue pendiente en el código base que se use.
 - **Detalle inexistente (resuelto).** Una solicitud bien formada pero inexistente responde `404` (decisión del 2 de diciembre). `payloads.md` ya se corrigió; se descarta la "respuesta nula".
-- **Procedencia del motor.** El spec de `registro-proveedor-natural` y el proposal del cambio natural dicen que el motor se reutiliza desde `base_engine`. Esa referencia está desactualizada: el motor vive en `helper/write_engine.go` de la rama de referencia, y las specs no lo mencionan así. Como `base_engine/*` se descartó como fuente, la rama depende de una copia que no tiene origen claro en una rama vigente. Decidir si se conserva esa copia o se documenta como código propio de `agora_mid`.
+- **Procedencia del motor.** El spec de `registro-proveedor-natural` y el proposal del cambio natural dicen que el motor se reutiliza desde `base_engine`. Esa referencia está desactualizada: el motor vive en `helper/write_engine.go` de `agora_mid`, y las specs no lo mencionan así. Como `base_engine/*` se descartó como fuente, decidir si el motor se documenta como código propio de `agora_mid`.
 
 ## 8. Próximos pasos propuestos (solo planeación)
 
-1. Decidir si el motor de escritura copiado desde `base_engine` se conserva en la rama de referencia. (La clave de parámetros ya está resuelta; ver secciones 4 y 7.)
+1. Decidir si el motor de escritura copiado desde `base_engine` se conserva en `agora_mid`. (La clave de parámetros ya está resuelta; ver secciones 4 y 7.)
 2. Resolver las decisiones de la sección 6, empezando por la cronología de `forma_pago` y la idempotencia.
-3. Registrar en #83 el repositorio destino y la rama de referencia, como pide el plan.
-4. Hecho: el cambio `cotizaciones-cliente-crud` está implementado, verificado y archivado en `agora_mid:openspec/changes/archive/2026-12-03-cotizaciones-cliente-crud/`. Sus specs están en `agora_mid:openspec/specs/cotizaciones-crud-cliente/` y `agora_mid:openspec/specs/parametros-crud-cliente/`. El código está en la rama `feature/issue-83/cliente-cotizaciones-crud`, sin integrar en `develop`.
+3. Registrar en #83 el repositorio destino, como pide el plan.
+4. Hecho: el cambio `cotizaciones-cliente-crud` está implementado, verificado y archivado en `agora_mid:openspec/changes/archive/2026-12-03-cotizaciones-cliente-crud/`. Sus specs están en `agora_mid:openspec/specs/cotizaciones-crud-cliente/` y `agora_mid:openspec/specs/parametros-crud-cliente/`.
 
 ## 9. Comportamiento verificado del CRUD de cotizaciones (2 de diciembre)
 

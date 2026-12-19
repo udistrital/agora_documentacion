@@ -52,7 +52,7 @@ confundir los formularios del cliente con endpoints uno-a-uno.
   reporta parámetros y terceros consumidos, MID de Cotizaciones pendiente y
   datos de SICAPITAL todavía necesarios para completar el flujo. El avance es
   del PR [`gestion_personas_mf#24`](https://github.com/udistrital/gestion_personas_mf/pull/24),
-  ya mezclado en `gestion_proveedores_cotizaciones_mf`, que es el MF de
+  en `gestion_proveedores_cotizaciones_mf`, que es el MF de
   Cotizaciones. El cableado con el MID sigue pendiente. Ver el estado en
   [README](../README.md#estado-de-integración-en-el-mf-de-cotizaciones).
 - [#52 — Estabilización del núcleo](https://github.com/udistrital/agora_documentacion/issues/52):
@@ -90,7 +90,7 @@ operación independiente.
 | Solicitud | Listar y consultar detalle | Snapshots, detalles/relaciones, estados, pagos, segmentación, documentos e invitaciones | Filtros/paginación; expandir datos del servicio dueño; autorización por rol/dependencia |
 | Publicación | Enviar/invitar proveedores (**fuera de alcance, 1 de diciembre**) | Snapshot/estado, `rel_solicitud_cotizacion_proveedor`, `notificacion` | Lógica particular de proveedores; se retoma después |
 | Proveedores objetivo | Captura CIIU/SNIES (**en alcance**). Sugerir y confirmar elegibles (**fuera de alcance**) | Lectura de actividades/núcleos de solicitud | Sin sugerencia ni lista de proveedores; no inventar IDs |
-| Oferta | Registrar/actualizar respuesta del proveedor | `mst_cotizacion`, `hist_mst_cotizacion`, `hist_det_cotizacion`, `rel_hist_mst_det_cotizacion` | Autorización del proveedor, versionado, cierre, IVA/documentos y no exponer ofertas ajenas |
+| Oferta | Registrar/actualizar respuesta del proveedor | `mst_cotizacion`, `hist_mst_cotizacion` (con `estado_id`, catálogo externo), `hist_det_cotizacion`, `rel_hist_mst_det_cotizacion` y `hist_mst_cotizacion_estado_hist` para las transiciones de estado (CRUD del 19 de diciembre) | Autorización del proveedor, versionado, cierre, IVA/documentos y no exponer ofertas ajenas |
 | Foro | Registrar observación y respuesta | `solicitud_cotizacion_observacion_proveedor`, `solicitud_cotizacion_observacion_proveedor_respuesta` | Plazo, relación invitación-proveedor y visibilidad por rol |
 | Evaluación | Consultar tablero/comparativo/detalle | Historial de ofertas y relación de proveedores | Filtrar datos visibles; cómputos y ordenamiento deben seguir reglas aprobadas |
 | Decisión | Registrar selección/justificación | `decision_solicitante`, `hist_mst_solicitud_cotizacion_estado_hist`, `notificacion` | Una sola decisión pendiente; validar cierre, presupuesto y resultado |
@@ -125,7 +125,7 @@ dejó la integración E2E de Cotizaciones pendiente.
 |---|---|---|
 | Catálogos de estado, tipo de necesidad, forma de pago y requisitos documentales | `parametros`. El MF los lee; el MID solo los consulta para enriquecer campos. Ver [#50](https://github.com/udistrital/agora_documentacion/issues/50#issuecomment-6463384710) y [#41](https://github.com/udistrital/agora_documentacion/issues/41). | El MID no entrega catálogos al MF. No codificar IDs de ambiente en el MID. |
 | CIIU y UNSPSC | CIIU en `parametros`; UNSPSC en el catálogo externo consumido por Registro de Proveedores | Definir si el MID solo valida/pasa IDs o si debe resolver datos expandidos. |
-| SNIES / núcleos básicos y unidad de medida | Catálogos del esquema `parametros`; la issue #50 reporta inserciones y PR aprobada/mezclada | Usar los códigos/IDs insertados y no confundir área SNIES con núcleo básico. Verificar los datos en el ambiente de destino. |
+| SNIES / núcleos básicos y unidad de medida | Catálogos del esquema `parametros`; la issue #50 reporta las inserciones | Usar los códigos/IDs insertados y no confundir área SNIES con núcleo básico. Verificar los datos en el ambiente de destino. |
 | Responsable, supervisor, proveedor/tercero | `terceros` y CRUD/MID dueño de proveedores | Mantener solo referencias/IDs necesarios; no duplicar persona dentro del CRUD de Cotizaciones. |
 | Dependencia/unidad ejecutora | Catálogo común de OIKOS (tabla de ids de dependencias) | Decisión del 2 de diciembre: los ids de dependencia provienen de ese catálogo común de OIKOS. |
 | Necesidad, CDP y presupuesto | SICAPITAL, leído por el MF | El MF lee SICAPITAL y entrega los datos de necesidad al MID en creación y actualización. El CDP no se persiste en el CRUD. El `tipo_necesidad` viene de SICAPITAL como agrupador de necesidades. |
@@ -166,7 +166,7 @@ Para cada fila del inventario, completar una ficha con:
 ## Pasos de trabajo y puertas de salida
 
 1. **Fijar repositorio y baseline.** Registrar en #83 que el destino es
-   `udistrital/cotizaciones_mid`; confirmar rama/PR integrado y la versión de
+   `udistrital/cotizaciones_mid`; confirmar la versión de
    `cotizaciones_crud` cuyo OpenAPI se usará.
 2. **Crear matriz de trazabilidad.** Por cada operación, anotar pantalla/rol,
    regla de negocio, método+ruta propuesta, DTO, tablas escritas/leídas,

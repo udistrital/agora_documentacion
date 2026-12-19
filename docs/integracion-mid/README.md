@@ -14,8 +14,7 @@ reflejar esta decisión.
 
 **Convención de referencias.** Las rutas de código se escriben como `repositorio:ruta`.
 El repositorio es `https://github.com/udistrital/<repositorio>` y la ruta es relativa a su raíz.
-Por ejemplo, `agora_mid:openspec/specs/registro-proveedor-natural/spec.md`. Cuando la rama importa,
-se indica junto a la referencia. Este documento no usa rutas del disco local.
+Por ejemplo, `agora_mid:openspec/specs/registro-proveedor-natural/spec.md`. Este documento no usa rutas del disco local.
 
 ## Resumen ejecutivo para quien retome el trabajo
 
@@ -36,8 +35,8 @@ deja esa integración para otro sprint. La [#83](https://github.com/udistrital/a
 es el siguiente alcance de orquestación, pero su inventario todavía debe
 aprobarse.
 
-El modelo físico revisado tiene 20 tablas de Cotizaciones, 122 campos y 21
-referencias. Cubre solicitud/versiones, ítems, invitaciones, ofertas,
+El modelo físico revisado tiene 24 tablas de Cotizaciones, 143 campos y 30
+referencias (el 19 de diciembre; antes eran 20 tablas, 122 campos y 21 referencias). Cubre solicitud/versiones, ítems, invitaciones, ofertas,
 observaciones, decisiones y validación. No se encontraron tablas dedicadas a
 estudios de mercado, subsanaciones o modificaciones completas. Antes de
 planear esos endpoints, debe decidirse con el equipo si quedan fuera, se
@@ -76,7 +75,7 @@ de endpoints.
 - El último comentario de [#50](https://github.com/udistrital/agora_documentacion/issues/50#issuecomment-6593817423)
   reporta consumo de Parámetros y Terceros en el PR
   [`gestion_personas_mf#24`](https://github.com/udistrital/gestion_personas_mf/pull/24),
-  ya mezclado. Ese repositorio se fusionó en `gestion_proveedores_cotizaciones_mf`.
+  Ese repositorio forma parte de `gestion_proveedores_cotizaciones_mf`, el MF de Cotizaciones.
   El cableado con el MID de Cotizaciones sigue pendiente según el mismo comentario.
 
 ### Decisiones que el siguiente agente debe preservar
@@ -114,13 +113,12 @@ Detalle en `historia_1/spec_study.md`, sección 9.
 - Los filtros validan el campo y responden 400 si no existe. `Id__in`, `__contains` e `__icontains` aceptan varios valores separados por `|`.
 - Verificación en vivo registrada en `commentarios/verificacion/verificacion_04-12-2026.md`, sección 7.
 - Filtro por bien o servicio (decisión del 9 de diciembre): el endpoint `por-tipo` del CRUD se descarta. El MID escribe la clasificación de la solicitud en `hist_mst_solicitud_cotizacion.tipo_bien_servicio_id` (8213 bien, 8214 servicio, 8215 mixta, NULL sin detalles) y el MF filtra con la consulta del maestro a través del MID. Los detalles solo aceptan 8213 u 8214. Detalle en `plan.md`, sección 3.1.
-- Los cambios no están desplegados ni confirmados por completo. Ver `plans/issue-90/correcciones-crud-cotizaciones/tasks.md`.
+- Plan de las correcciones: `plans/issue-90/correcciones-crud-cotizaciones/tasks.md`.
 
 ### Cambios del CRUD de personas (7 de diciembre)
 
 - Los comportamientos corregidos en cotizaciones se aplicaron también a `gestion_personas_crud` (esquema `proveedores`, 12 tablas), con los scripts `corregir_auditoria`, `corregir_paginacion` y `corregir_filtros`. Plan ejecutado: `plans/issue-90/traer-auditoria-paginacion-filtros-personas/`.
 - Verificación en vivo, sin pasar por `agora_mid`: `commentarios/verificacion/verificacion_07-12-2026.md`. Las pruebas de integración pasan con 233 casos.
-- Los cambios de código siguen sin commitear en `gestion_personas_crud`, rama `feature/issue-90/sync-cotizaciones`. Falta la confirmación del usuario para cada commit.
 - En personas, el PUT también conserva `UsuarioCreacionId` cuando ya tiene valor, y responde 200 sin cambiarlo.
 
 ### Exploración del listado de solicitudes (3 de diciembre)
@@ -129,7 +127,7 @@ Detalle en `historia_1/spec_study.md`, sección 9.
 - Contrato de listado en `historia_1/payloads.md`, §4.3: rutas por solicitante y encargado, parámetros, reglas, respuesta y decisiones tomadas.
 - Bloqueante abierto: búsqueda libre.
   - **Búsqueda libre.** El CRUD no tiene OR, y `__in` acepta un solo valor (`Titulo__icontains:verif|hola` devuelve 0). *Actualización del 4 de diciembre:* `|` ya es OR dentro de un mismo campo; el OR entre campos distintos sigue sin existir.
-- Resuelto el 9 de diciembre: filtro por bien o servicio. El MID escribe la clasificación (8213, 8214 u 8215) en `hist_mst_solicitud_cotizacion.tipo_bien_servicio_id` y el MF filtra por ese campo. El endpoint `por-tipo` se aplicó en el PR #6 de `cotizaciones_crud` (https://github.com/udistrital/cotizaciones_crud/pull/6), que no se fusionará a `develop`. Se descartó el 9 de diciembre porque `hist_mst_solicitud_cotizacion.tipo_bien_servicio_id` (antes `tipo_necesidad_id`, por un error de migración) puede guardar la clasificación de la solicitud (8213, 8214 u 8215).
+- Resuelto el 9 de diciembre: filtro por bien o servicio. El MID escribe la clasificación (8213, 8214 u 8215) en `hist_mst_solicitud_cotizacion.tipo_bien_servicio_id` y el MF filtra por ese campo. El endpoint `por-tipo` se descartó el 9 de diciembre porque `hist_mst_solicitud_cotizacion.tipo_bien_servicio_id` (antes `tipo_necesidad_id`, por un error de migración) puede guardar la clasificación de la solicitud (8213, 8214 u 8215).
 - Decisiones tomadas: rutas B (`/v1/solicitudes-cotizacion/solicitante|encargado/:terceroId`), sin verificación de identidad por ahora, `plan_accion` como texto en el contrato, y `TerceroId` obligatorio en POST y PUT.
 
 ### Cliente de cotizaciones en el MID (3 de diciembre)
@@ -147,7 +145,7 @@ Detalle en `historia_1/spec_study.md`, sección 9.
 - `parametros-crud-cliente` **no** es un cliente HTTP genérico gemelo de `terceros-crud-cliente`. Documenta el `ParametrosService` ya existente (`agora_mid:services/parametros.go`): lectura de catálogos para validar existencia y vigencia, resolución por código y tipo con desambiguación por menor Id, distinción entre `404` (ausencia) y error de dependencia (fallo), y caché con vencimiento. Es solo lectura.
 - La clave de configuración de parámetros ya está resuelta y no es una duda abierta: `PARAMETROS_CRUD_SERVICE` → `conf/app.conf` → `config.Load` → `urls["parametros"]` → inyección en `NewParametrosService` (`agora_mid:main.go`). El `ParametrosService` recibe la URL base inyectada; no lee una clave de configuración. La forma `ParamtrosCrudHost` es una errata en `conf/app.conf` y en los cambios activos de proveedores; las specs publicadas ya usan `PARAMETROS_CRUD_SERVICE`.
 - Antes de este cambio no existía una especificación del consumo de parámetros: el comportamiento aparecía disperso como requisito dentro de las specs de caracterización. La nueva capacidad `parametros-crud-cliente` consolida ese comportamiento sin modificar las specs de caracterización.
-- El cambio de OpenSpec `cotizaciones-cliente-crud` está implementado, verificado y archivado en `agora_mid:openspec/changes/archive/2026-12-03-cotizaciones-cliente-crud/` (proposal, specs, design y tasks). Sus specs se publicaron en `agora_mid:openspec/specs/cotizaciones-crud-cliente/` y `agora_mid:openspec/specs/parametros-crud-cliente/`. El código está en la rama `feature/issue-83/cliente-cotizaciones-crud` (commits `94f0ced`, `c19b4f6`, `8a30f61`), sin integrar en `develop`.
+- El cambio de OpenSpec `cotizaciones-cliente-crud` está implementado, verificado y archivado en `agora_mid:openspec/changes/archive/2026-12-03-cotizaciones-cliente-crud/` (proposal, specs, design y tasks). Sus specs se publicaron en `agora_mid:openspec/specs/cotizaciones-crud-cliente/` y `agora_mid:openspec/specs/parametros-crud-cliente/`. El código está en los commits `94f0ced`, `c19b4f6` y `8a30f61` de `agora_mid`.
 - **Identidad del usuario (duda 8, cerrada el 2 de diciembre):** el MF incluye el `terceroId` en el cuerpo de la petición, como en proveedores. El MID lo usa como actor de auditoría (`UsuarioCreacionId` y `UsuarioModificacionId` en el alta; solo `UsuarioModificacionId` en la actualización), que viaja en el cuerpo. No toma la identidad de sesión ni de token. *Corrección del 14 de diciembre:* la implementación del MF envía `persona_id`, no `terceroId`. Ver la sección del 14 de diciembre.
 - **Idempotencia de la creación (reencuadrada el 2 de diciembre):** la creación es por pasos y el id confirma la existencia. La raíz `mst_solicitud_cotizacion` se crea primero y aislada; el histórico `hist_mst_solicitud_cotizacion` después, colgando de ese id. En ambos POST, el éxito devuelve el id y el fallo no deja estado parcial, así que reintentar es inocuo y no se necesita clave de idempotencia ni preflight. Dos borradores de contenido idéntico son legítimos: el contenido no es clave. Queda abierta solo la política de fallo parcial entre los hijos, ya con el id conocido.
 
@@ -206,18 +204,28 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 | Tabla `documento` y tabla de rompimiento con solicitudes/cotizaciones; metadatos en `gestor_documental` | Acordado, pendiente de implementar |
 | Tabla `documentos_requeridos` asociada a `mst_solicitud_cotizacion`, con bandera obligatorio/complementario y descripción | Acordado, pendiente de implementar |
 
+## Decisiones y verificación del 19 de diciembre (estados de cotización, #124)
+
+- **Cambio de esquema.** El commit `a65bd66` de `cotizaciones_crud` agrega a `database/agora_cotizaciones.sql` y al DBML `hist_mst_cotizacion.estado_id` (`integer NOT NULL`, con índice y sin llave foránea) y la tabla `hist_mst_cotizacion_estado_hist`, con llave foránea solo a `hist_mst_cotizacion`. También reordena columnas de `documento` y elimina `alter_documento_nombre.sql`. El esquema pasa de 20 a 24 tablas.
+- **Catálogo externo.** `estado_id` es un catálogo externo validado por middleware. El CRUD no valida sus valores ni declara llave foránea.
+- **Implementación en el CRUD.** `HistMstCotizacion` tiene `EstadoId` obligatorio en POST y PUT. La tabla nueva tiene modelo, controlador y ruta `/v1/hist_mst_cotizacion_estado_hist`, copia del homólogo de solicitud. Las pruebas se regeneraron con los scripts de `scripts/`, y `routers/commentsRouter.go` y swagger con `bee`.
+- **Pruebas.** Antes de cambiar código, 39 pruebas de integración de `hist_mst_cotizacion` y `rel_hist_mst_det_cotizacion` fallaban porque la base ya exigía `estado_id`. Después pasan `go vet`, las pruebas de scripts, las unitarias y las de integración (55 pruebas de `hist_mst_cotizacion` y su tabla nueva, sin fallas ni omisiones).
+- **Verificación en vivo.** Registro en `commentarios/verificacion/verificacion_19-12-2026-01.md`. Sin `estado_id`, o con `null`, el POST y el PUT responden 400. Con `estado_id`, el valor se guarda y el PUT lo actualiza. La tabla nueva tiene CRUD completo y rechaza una llave foránea inexistente con 400.
+- **Issue #124.** Abierta el 18 de diciembre, asignada a MrPocketMonsters, en la milestone "Gestión de Cotizaciones". Su título habla de estados del oferente. El usuario confirmó el 19 de diciembre que el proveedor se convierte en oferente cuando presenta una cotización asociada a una solicitud con la que se le relacionó. Por eso el estado del oferente es el de su cotización, registrado en `hist_mst_cotizacion_estado_hist`.
+- **Servicios el 19 de diciembre (11:55).** Responden la base (5432) y el CRUD (8085). No responden el MID (8084) ni el MF (4200 y 4204). La verificación de esta sección no depende de ellos.
+
 ## Decisiones y verificación del 17 de diciembre (cargue masivo, B9 e integración de #105)
 
 ### Catálogo de estados de Parámetros (issue 111)
 
 - El catálogo `EST_SOL_COT` cambió sus códigos: ahora tienen sufijo `_COT` (por ejemplo `BORRADOR_COT`, Id 8194). `ABIERTA` y `CERRADA` quedaron inactivos. Detalle en `commentarios/verificacion/verificacion_16-12-2026-02.md`, sección "Bloqueo".
-- El MID de la rama `feature/issue-110/cargue-masivo` usa `COTIZACIONES_CODIGO_ESTADO_BORRADOR=BORRADOR_COT` en `.env` y `.env.example`. El MID en 8084 se reinició con ese valor. La lectura de la versión 277 responde 200 y el cargue ya resuelve el estado Borrador.
-- La rama 111 del MID fija los códigos de transición en `services/transiciones_solicitud.go` (`BORRADOR`, `PUBLICADA`, `EN_EVALUACION`, `DESIERTA`, `CANCELADA`). No los lee del entorno, a diferencia del resto de la rama. Ese ajuste queda en la issue 111.
+- El MID usa `COTIZACIONES_CODIGO_ESTADO_BORRADOR=BORRADOR_COT` en `.env` y `.env.example`. El MID en 8084 se reinició con ese valor. La lectura de la versión 277 responde 200 y el cargue ya resuelve el estado Borrador.
+- El MID de la issue 111 fija los códigos de transición en `services/transiciones_solicitud.go` (`BORRADOR`, `PUBLICADA`, `EN_EVALUACION`, `DESIERTA`, `CANCELADA`). No los lee del entorno, a diferencia del resto del código. Ese ajuste queda en la issue 111.
 
 ### Cargue masivo de ítems en el MF (#110)
 
-- Grupos 1 a 4 de `plans/issue-110/cargue-masivo-mf/tasks.md` implementados. Los commits `d815e84` (servicio y conteo) y `dd1d149` (paso 3) de la rama `feature/issue-110/cargue-masivo` fueron confirmados por el equipo.
-- **Visibilidad del cargue en edición (17 de diciembre).** El cargue masivo debe estar disponible en la modificación en esta etapa, según confirmación del usuario. Reemplaza la visibilidad del 16 de diciembre: el asistente deja de ocultar el selector de modo y el cargue cuando `esEdicion` es verdadero. No hay un requerimiento escrito que lo sustente. Plan: grupo 7 de `tasks.md` (C5). El grupo 4 se conserva como historial. Implementado el 17 de diciembre: pruebas 7.1 a 7.3 en rojo antes del cambio y en verde después. Suite del MF en verde (244 pruebas). Los cambios de código están sin confirmar, pendientes de confirmación para C5.
+- Grupos 1 a 4 de `plans/issue-110/cargue-masivo-mf/tasks.md` implementados. Los commits `d815e84` (servicio y conteo) y `dd1d149` (paso 3) corresponden a esa implementación.
+- **Visibilidad del cargue en edición (17 de diciembre).** El cargue masivo debe estar disponible en la modificación en esta etapa, según confirmación del usuario. Reemplaza la visibilidad del 16 de diciembre: el asistente deja de ocultar el selector de modo y el cargue cuando `esEdicion` es verdadero. No hay un requerimiento escrito que lo sustente. Plan: grupo 7 de `tasks.md` (C5). El grupo 4 se conserva como historial. Implementado el 17 de diciembre: pruebas 7.1 a 7.3 en rojo antes del cambio y en verde después. Suite del MF en verde (244 pruebas).
 - **Cierre del cargue masivo (17 de diciembre).** El cargue en el MF queda cerrado en su código y en su visibilidad. Falta, para cerrar C3: subir la plantilla a Nuxeo y registrar su enlace en el MF (`PLANTILLA_ITEMS_ENLACE` en `src/environments/environment.ts`), y habilitar la descarga del botón del paso 3 (tarea 5.2). Sin la plantilla en Nuxeo, el enlace no se puede registrar.
 - Ajustes tras la verificación en la interfaz: tabla de ítems incorporados con fila, identificador y nombre; columna Identificador en la tabla principal; aviso de espera con `AlertService.mostrarEspera` (sustituye a la capa propia, que quedaba debajo de la barra de acciones); botón "Cargar otro archivo" y aviso de que el nuevo archivo debe tener solo los registros corregidos.
 - Pruebas del MF: 243 en verde tras el último cambio. Build de desarrollo sin errores.
@@ -226,8 +234,8 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 
 ### Integración de la issue 105 en el MF
 
-- La rama `feature/issue-105/integracion-consulta-solicitud-cotizacion` quedó integrada en `feature/issue-110/cargue-masivo` (commit `4ac57ba`). No hubo conflictos de contenido. Tras el merge, la suite pasó (241 pruebas) y el build compiló.
-- La rama `feature/issue-105/consulta-solicitud-cotizacion` del MID no se integró ni se verificó en esta sesión.
+- La integración de la issue 105 en el MF (commit `4ac57ba`) no tuvo conflictos de contenido. Tras la integración, la suite pasó (241 pruebas) y el build compiló.
+- El cambio de la issue 105 en el MID no se verificó en esta sesión.
 
 ### Edición de solicitudes (B9)
 
@@ -301,7 +309,7 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 ## Decisiones del 10 de diciembre (ítems de la solicitud, #93)
 
 - **Escrituras de ítems.** Se escribe en toda versión en estado Borrador, incluida una modificación propuesta (`RegistroActual=false`). Una escritura sobre una versión que no está en Borrador responde 409. Precisa la decisión del 9 de diciembre sobre la versión vigente.
-- **Base de #93.** `cotizaciones_mid:feature/issue-93/items-solicitud`, HEAD `5d9ad1f`. Incluye los commits de #92 (`eea768f`, `a54e84e`, `5d9ad1f`). La rama `feature/issue-92/primeros-endpoints-solicitud-cotizacion` apunta al mismo commit.
+- **Base de #93.** `cotizaciones_mid`, commit `5d9ad1f`. Incluye los commits de #92 (`eea768f`, `a54e84e`, `5d9ad1f`).
 - **Corrección de #92 fuera de #93.** La corrección de `RegistroActual` y el control de concurrencia de #92 se definen como comportamiento en la spec `solicitud-cotizacion`, pero no se implementan en #93. Pertenecen a otro desarrollador. Se implementan en una etapa posterior, después de verificar el comportamiento con los encargados de #92.
 - **Clasificación `tipo_bien_servicio_id`.** #92 no la controla: rechaza el campo en la entrada y reenvía el valor almacenado. El cálculo está implementado en #93 (`cotizaciones_mid:services/clasificacion.go`). Los valores son los de `TIP_NEC_COT` (issue #90, comentario del 9 de diciembre): `BIEN` 8213, `SERVICIO` 8214 y `BIENES_SERVICIOS` 8215. Se resuelven por código en Parámetros desde el inicio.
 - **Concurrencia.** Antes de escribir `hist_mst`, el MID compara `FechaModificacion`. Si cambió, relee y reintenta una vez. Si vuelve a cambiar, responde 409. Queda una ventana pequeña entre la comparación y el PUT, porque el CRUD no evalúa la condición en la base.
@@ -311,9 +319,8 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 - **Riesgo conocido: ítem retirado si falla el registro.** Si un `POST` con un `DetSolicitudCotizacionId` ya presente inactiva la relación anterior y después falla la creación del ítem nuevo, la versión queda sin ese ítem hasta que el MF reintente. Se aceptó como riesgo conocido y está en `design.md`.
 - **`tipo_registro` sin valores provisionales.** Los valores provisionales 1 y 2 y sus claves de configuración se retiraron el 11 de diciembre (grupo 15 del change). Los registros creados con el valor `1` existen solo en el entorno local.
 - **Puerto del CRUD local.** El `.env.example` del MID define `COTIZACIONES_CRUD_SERVICE=http://localhost:8082/v1`. El usuario indicó 8085 como valor esperado, y el CRUD local de cotizaciones usa 8085 en su `.env`. Hay que corregir el archivo antes de la verificación en vivo del grupo 12.
-- **Documentos requeridos de #96.** No forman parte de #93. Los trabaja otro responsable. La rama `feature/96-documentos-requeridos` no compila en su HEAD `869be47` (ver la sección del 9 de diciembre).
-- **Estado de #93.** El change `registro-items-solicitud` está completo (36 de 36 tareas), con pruebas en verde y verificación en vivo, y quedó archivado en `cotizaciones_mid:openspec/changes/archive/2026-12-11-registro-items-solicitud/`. Su spec se sincronizó en `cotizaciones_mid:openspec/specs/` junto con el delta de `implementar-solicitud-cotizacion-borrador`, que también quedó archivado el 11 de diciembre. Los grupos 13 y 14 se verificaron ese día en `commentarios/verificacion/verificacion_11-12-2026-02.md`. El grupo 15 (`tipo_registro` como valor libre) se aplicó el mismo día. Los cambios de código y de artefactos están en commits de la rama; la sincronización y el archivado de specs no tienen commit.
-- **Commits.** La propuesta de 5 commits está en `docs`. El commit de la propuesta del change ya existe en `cotizaciones_mid` (`4449c6a`). Existe también el commit `2eb0043` con los grupos 6 a 8 (autor `MrPocketMonsters`, 10 de diciembre, 23:48); su origen no está confirmado por el usuario. Los grupos 9 a 11 no tienen commit. Cada commit nuevo requiere dos confirmaciones separadas.
+- **Documentos requeridos de #96.** No forman parte de #93. Los trabaja otro responsable. El commit `869be47` de #96 no compila (ver la sección del 9 de diciembre).
+- **Estado de #93.** El change `registro-items-solicitud` está completo (36 de 36 tareas), con pruebas en verde y verificación en vivo, y quedó archivado en `cotizaciones_mid:openspec/changes/archive/2026-12-11-registro-items-solicitud/`. Su spec se sincronizó en `cotizaciones_mid:openspec/specs/` junto con el delta de `implementar-solicitud-cotizacion-borrador`, que también quedó archivado el 11 de diciembre. Los grupos 13 y 14 se verificaron ese día en `commentarios/verificacion/verificacion_11-12-2026-02.md`. El grupo 15 (`tipo_registro` como valor libre) se aplicó el mismo día.
 
 ### Hallazgos verificados el 10 de diciembre
 
@@ -337,25 +344,19 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 - **Identificadores de ítem.** `det_solicitud_cotizacion_id` es un incremental local de cada solicitud. Lo asigna el MF como el máximo de los identificadores existentes de la solicitud, incluidos los inactivos y los de todas sus versiones, más 1. Se repite entre solicitudes, así que el MID no valida unicidad global. Dentro de una versión, la unicidad se verifica al consultarla.
 - **Documentos requeridos y de la solicitud (recomendación, no decidida).** `documento_requerido` (issue #96) y `rel_mst_solicitud_cotizacion_documento` cuelgan de `mst_solicitud_cotizacion`, y la relación se mantiene. La recomendación es cambiar la URL con la que el MID gestiona los documentos, para que no se confunda con las rutas de versión de la solicitud (`/v1/solicitud/{id}`, con `hist_mst_solicitud_cotizacion.id`). Por ejemplo: `documento/solicitud/{idSolicitud}[/{idDocumento}]`, donde `idSolicitud` sea `mst_solicitud_cotizacion.id`. Esto requiere cambiar las rutas de #96 y su integración con el MF. No requiere cambios en la base de datos ni en el CRUD.
 - **Asignación de `tipo_registro`.** `REGISTRO_MANUAL` y `CARGUE_MASIVO` son constantes en `models/tipo_registro.go` de `cotizaciones_mid`. Ya no hay claves de configuración para este valor (decisión del 11 de diciembre). El cargue masivo está previsto para el siguiente sprint.
-- **Base de #93.** Los ítems de la solicitud se implementan sobre `cotizaciones_mid:feature/issue-92/primeros-endpoints-solicitud-cotizacion` (`e621bcd`), porque la solicitud de #92 es prerrequisito. Antes de implementar #93, #92 cambia `GET` y `PUT /v1/solicitud/:id` para recibir `hist_mst_solicitud_cotizacion.id`, como el resto de las rutas de versión. Los documentos requeridos de #96 son paralelos y no son base de #93. (Superado el 10 de diciembre: la base es `feature/issue-93/items-solicitud` en `5d9ad1f`, que ya incluye el cambio de identificadores de #92. La corrección de `RegistroActual` queda fuera de #93.)
+- **Base de #93.** Los ítems de la solicitud se implementan sobre el commit `e621bcd` de `cotizaciones_mid` (solicitud de #92), porque la solicitud de #92 es prerrequisito. Antes de implementar #93, #92 cambia `GET` y `PUT /v1/solicitud/:id` para recibir `hist_mst_solicitud_cotizacion.id`, como el resto de las rutas de versión. Los documentos requeridos de #96 son paralelos y no son base de #93. (Superado el 10 de diciembre: la base es el commit `5d9ad1f` de `cotizaciones_mid`, que ya incluye el cambio de identificadores de #92. La corrección de `RegistroActual` queda fuera de #93.)
 
 ## Decisiones de planeación (30/11/2026)
 
-- **Rama base descartada:** `base_engine/*` de `agora_mid` es trabajo desechado. No se usa como fuente ni como base.
-- **Fuente del CRUD:** `feature/78-nuevo-modelo` de `cotizaciones_crud`. Tiene PR abierto y no está integrada en `develop`.
-- **Rama de referencia para `agora_mid`:** `feature/issue-79/implementacion-endpoints-registro-proveedores`.
-  Tiene PR #7 abierto y no está en `develop`.
-- **Rama de referencia para el MF:** `feature/issue-67/integracion-mid-agora` de
-  `gestion_proveedores_cotizaciones_mf`. Sirve solo como referencia del tratamiento de
-  Cotizaciones. No es referencia para el registro de proveedores.
-- **Repositorios fusionados:** `gestion_personas_mf` y `gestion_proveedores_cotizaciones_mf`
-  se fusionaron en `gestion_proveedores_cotizaciones_mf`. Ese es el MF de Cotizaciones.
+- **Base descartada:** `base_engine/*` de `agora_mid` es trabajo desechado. No se usa como fuente ni como base.
+- **Fuente del CRUD:** `cotizaciones_crud`, según la versión que confirme el usuario.
+- **Referencia para `agora_mid`:** registro de proveedores natural (issue 79).
+- **Referencia para el MF:** `gestion_proveedores_cotizaciones_mf`, solo para el tratamiento de Cotizaciones. No es referencia para el registro de proveedores.
+- **Repositorio del MF:** `gestion_proveedores_cotizaciones_mf`, que es el MF de Cotizaciones.
 - **Rutas del MID:** se usa el plural `/v1/proveedores/...`. La forma singular
-  `/v1/proveedor/consulta` no existe en el router de `agora_mid`. El MF la llamaba en
-  `feature/issue-67` y en `develop`, y el commit `5cfece0` de esa rama la cambió al plural.
+  `/v1/proveedor/consulta` no existe en el router de `agora_mid`. El MF la llamaba, y el commit `5cfece0` del MF la cambió al plural.
   Ver [registro de proveedores](registro-proveedores/avances-y-lecciones.md).
-- **Motor de escritura:** sigue en `agora_mid` dentro de `helper/write_engine.go` de la rama
-  de referencia, junto con `clients/`, `config/` y `responses/`. Las specs de proveedores
+- **Motor de escritura:** está en `agora_mid`, en `helper/write_engine.go`, junto con `clients/`, `config/` y `responses/`. Las specs de proveedores
   todavía dicen que reutilizan `base_engine`; esa referencia está desactualizada.
 - **`forma_pago`:** sin decidir. Hay dos lecturas en las issues. Una es un plan de la solicitud cuyos
   porcentajes suman exactamente 100 %, como el paso 4 de S-02 en [#33](https://github.com/udistrital/agora_documentacion/issues/33),
@@ -395,6 +396,8 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 - [Cargue masivo de ítems en el MF, #110 (plan sin spec)](plans/issue-110/cargue-masivo-mf/tasks.md)
 - Cargue masivo de ítems en el MID, #110 (archivado el 16 de diciembre): `cotizaciones_mid:openspec/changes/archive/2026-12-16-cargue-masivo-items-solicitud/`
 - [Verificación en la interfaz del cargue masivo, 17 de diciembre (ejecución parcial)](commentarios/verificacion/verificacion_16-12-2026-02.md)
+- [Verificación de estados de cotización, 19 de diciembre (#124)](commentarios/verificacion/verificacion_19-12-2026-01.md)
+- [Plan de estados de cotización en el CRUD, #124 (plan sin spec)](plans/issue-124/impl-estados-cotizacion/tasks.md)
 
 ## Secuencia de lectura recomendada
 
@@ -419,12 +422,12 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 
 ## Repositorios y fuentes revisadas
 
-- `cotizaciones_crud`, rama `feature/78-nuevo-modelo`: `database/agora_cotizaciones.dbml`, `database/agora_cotizaciones.sql`, `swagger/swagger.yml`, `routers/router.go`.
+- `cotizaciones_crud`: `database/agora_cotizaciones.dbml`, `database/agora_cotizaciones.sql`, `swagger/swagger.yml`, `routers/router.go`.
   Repositorio: https://github.com/udistrital/cotizaciones_crud
-- `agora_mid`, rama de referencia `feature/issue-79/implementacion-endpoints-registro-proveedores`: `openspec/specs/registro-proveedor-natural/spec.md`, `openspec/specs/gestion-proveedores-crud-cliente/spec.md`, `swagger/swagger.yml`.
+- `agora_mid`: `openspec/specs/registro-proveedor-natural/spec.md`, `openspec/specs/gestion-proveedores-crud-cliente/spec.md`, `swagger/swagger.yml`.
   Repositorio: https://github.com/udistrital/agora_mid
-- `gestion_proveedores_cotizaciones_mf`, rama de referencia para el tratamiento de Cotizaciones `feature/issue-67/integracion-mid-agora`: código del MF de Cotizaciones.
+- `gestion_proveedores_cotizaciones_mf`: código del MF de Cotizaciones.
   Repositorio: https://github.com/udistrital/gestion_proveedores_cotizaciones_mf
 
-Estas referencias apuntan a repositorios. El contrato aprobado debe confirmarse en sus ramas o PR
-integrados antes de usarlo como contrato definitivo.
+Estas referencias apuntan a repositorios. El contrato aprobado debe confirmarse en el repositorio
+antes de usarlo como contrato definitivo.

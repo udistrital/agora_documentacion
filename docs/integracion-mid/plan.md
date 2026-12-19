@@ -21,8 +21,8 @@ Este documento describe cómo se implementará la lógica de negocio de Cotizaci
 | `SolicitudesServiceHttp` | MF (por crear) | Implementación que llama al MID mediante `HttpClient`. | No existe. |
 | Controladores | `agora_mid:controllers/` | Leen la petición, validan formato, pasan `context.Context` y arman el envoltorio. | Solo existe `ProveedorNaturalController`. |
 | Coordinación | `agora_mid:services/` | Orden de lecturas y escrituras, validación de negocio, transiciones de estado y composición de la respuesta. | Solo existen las de registro de proveedores. |
-| Clientes HTTP del CRUD | `agora_mid:services/` | Operaciones `GetAll`, `GetOne`, `Post` y `Put` contra cada recurso. | Existen para terceros y proveedores. Cotizaciones: implementado en la rama `feature/issue-83/cliente-cotizaciones-crud` (`GetAll`, `GetOne`, `Post` y `Put`, verificado en vivo). No está integrado en `develop`. |
-| CRUD de Cotizaciones | `cotizaciones_crud` (rama `feature/78-nuevo-modelo`, PR abierto) | Recursos genéricos `/v1/<recurso>/` y `/v1/<recurso>/{id}` sobre las 20 tablas. | Sin cambios previstos. |
+| Clientes HTTP del CRUD | `agora_mid:services/` | Operaciones `GetAll`, `GetOne`, `Post` y `Put` contra cada recurso. | Existen para terceros y proveedores. Cotizaciones: `GetAll`, `GetOne`, `Post` y `Put` implementados, verificados en vivo. |
+| CRUD de Cotizaciones | `cotizaciones_crud` | Recursos genéricos `/v1/<recurso>/` y `/v1/<recurso>/{id}` sobre las 24 tablas. | Cambios del 19 de diciembre (`estado_id` y `hist_mst_cotizacion_estado_hist`, issue #124) aplicados en el CRUD. Los cambios de modelo acordados el 2 de diciembre siguen pendientes. |
 | Parámetros | `parametros` | Catálogos de estado, tipo de necesidad, forma de pago, CIIU, UNSPSC y SNIES. | Servicio externo. |
 | Terceros y proveedores | `terceros_crud`, `gestion_proveedores_crud` | Persona, identificación y proveedor. | Servicios externos, con clientes en `agora_mid`. |
 | OIKOS | Externo | Dependencias y unidades ejecutoras. | Lo consume el MF hoy. |
@@ -56,16 +56,14 @@ Regla de capas: el MF no escribe tablas ni coordina CRUDs. El controlador no sec
 
 - Controladores nuevos bajo `/v1/cotizaciones/` (uno por operación de negocio o agrupados por recurso, según la aprobación del inventario).
 - Coordinación nueva en `services/` con una función por operación, siguiendo el patrón de `registro_proveedor_natural.go`.
-- Cliente HTTP del CRUD de Cotizaciones, con su host en configuración (`CotizacionesCrudHost`, variable `COTIZACIONES_CRUD_SERVICE`). **Implementado** en `agora_mid:services/cotizaciones.go` (rama `feature/issue-83/cliente-cotizaciones-crud`), siguiendo `terceros.go` y `gestion_proveedores.go`. Las specs `cotizaciones-crud-cliente` y `parametros-crud-cliente` quedaron publicadas en `openspec/specs/` al archivar el cambio `cotizaciones-cliente-crud`. Falta todo lo que sigue en esta lista: coordinación, controladores, rutas, modelos y swagger.
+- Cliente HTTP del CRUD de Cotizaciones, con su host en configuración (`CotizacionesCrudHost`, variable `COTIZACIONES_CRUD_SERVICE`). **Implementado** en `agora_mid:services/cotizaciones.go`, siguiendo `terceros.go` y `gestion_proveedores.go`. Las specs `cotizaciones-crud-cliente` y `parametros-crud-cliente` quedaron publicadas en `openspec/specs/` al archivar el cambio `cotizaciones-cliente-crud`. Falta todo lo que sigue en esta lista: coordinación, controladores, rutas, modelos y swagger.
 - Modelos de entrada y salida en `models/`.
 - Ruta en `routers/router.go` bajo el namespace `/v1`.
 - Pruebas con `httptest` por cada CRUD consumido, y actualización de `swagger/swagger.yml`.
 
 **`gestion_proveedores_cotizaciones_mf`**
 
-- Rama de referencia para tratar Cotizaciones: `feature/issue-67/integracion-mid-agora`.
-  Es solo referencia del tratamiento de Cotizaciones; el código de Cotizaciones de esa rama
-  sigue con datos simulados.
+- Referencia del tratamiento de Cotizaciones: el MF `gestion_proveedores_cotizaciones_mf`, con datos simulados.
 - `SolicitudesServiceHttp` que implementa `SolicitudesService` y usa `HttpClient`.
 - Cambio de enlace en `cotizaciones.module.ts` de `SolicitudesServiceMock` a `SolicitudesServiceHttp`. Es el único punto de cambio de las pantallas.
 - Las llamadas a SICAPITAL y a catálogos de `parametros` se quedan en el MF (decisión del 1 de diciembre). El MID no llama a SICAPITAL.
@@ -73,7 +71,7 @@ Regla de capas: el MF no escribe tablas ni coordina CRUDs. El controlador no sec
 
 **`cotizaciones_crud`**
 
-No se agregan endpoints para la clasificación de la solicitud. El endpoint `por-tipo` se aplicó en el PR #6 de `cotizaciones_crud` (https://github.com/udistrital/cotizaciones_crud/pull/6), que no se fusionará a `develop`. Se descartó el 9 de diciembre porque `hist_mst_solicitud_cotizacion.tipo_bien_servicio_id` (antes `tipo_necesidad_id`, por un error de migración) puede guardar la clasificación de la solicitud (8213, 8214 u 8215). Con ese campo, el MID mantiene la clasificación y el filtro usa el listado genérico del maestro, a través del MID (ver sección 3.1).
+No se agregan endpoints para la clasificación de la solicitud. El endpoint `por-tipo` se descartó el 9 de diciembre porque `hist_mst_solicitud_cotizacion.tipo_bien_servicio_id` (antes `tipo_necesidad_id`, por un error de migración) puede guardar la clasificación de la solicitud (8213, 8214 u 8215). Con ese campo, el MID mantiene la clasificación y el filtro usa el listado genérico del maestro, a través del MID (ver sección 3.1).
 - Si una operación necesita una consulta expandida o una escritura en cascada que el CRUD no expone, el cambio se decide en la historia correspondiente.
 
 ## 3. Operaciones de negocio y funcionalidades pendientes
@@ -133,8 +131,7 @@ Las historias 2 a 8 se estiman por separado, cuando el contrato de cada una est�
 
 El procedimiento sigue el que se aplicó al registro de proveedores natural (`agora_mid:openspec/changes/archive/2026-11-23-registrar-proveedor-natural/`). Ese cambio se hizo con OpenSpec, con esquema `spec-driven`. Su `config.yaml` pide escenarios WHEN/THEN, identificar la fuente de cada contrato externo y dejar explícitas las decisiones pendientes.
 
-1. **Registrar el alcance en #83.** Repositorio `agora_mid`. La rama de trabajo se
-creará desde la rama de referencia `feature/issue-79/implementacion-endpoints-registro-proveedores` (PR #7 abierto). La crea el equipo, no este plan. Luego, inventario y estimación.
+1. **Registrar el alcance en #83.** Repositorio `agora_mid`. La rama de trabajo la crea el equipo, no este plan. Luego, inventario y estimación.
 2. **Proposal por historia.** Qué cambia, por qué, qué se reutiliza, qué queda fuera de alcance y la decisión pendiente que bloquea la implementación. Ejemplo: `registrar-proveedor-natural/proposal.md`.
 3. **Specs por capacidad.** Cada capacidad nueva con escenarios WHEN/THEN. Distinguir el resultado del CRUD del resultado que recibe el consumidor. Ejemplo: `specs/registro-proveedor-natural/spec.md`.
 4. **Design.** Ubicación de la coordinación, configuración de hosts, timeout, cancelación, tratamiento de errores, estado HTTP y qué ocurre si una escritura remota no devuelve respuesta. Ejemplo: `registrar-proveedor-natural/design.md`, que dedica una sección a las ramas de decisión investigadas.
@@ -178,7 +175,7 @@ Para el MF no existe OpenSpec. Se usan las tareas de la historia y la matriz de 
 | Fallo a mitad de escrituras de un borrador | Reencuadrado (2 de diciembre): el id confirma existencia. La raíz y el histórico se crean primero y, si fallan, no dejan estado. Si un registro falla, el MID responde fallo al MF, sin reintentos. | Política de huérfanos entre los hijos, con el id ya conocido. |
 | `forma_pago` | Resuelto (2 de diciembre): el plan de pagos se registra completo desde el inicio, con validación de 100 %. | Ninguna para la historia 1. |
 | Notificaciones | Imposible correlacionar invitaciones y decisiones. | Modelo de correlación. |
-| Ruta de #78 | Sin PR integrado, el contrato puede cambiar. | Esperar integración o fijar el commit de referencia. |
+| Ruta de #78 | El contrato del CRUD puede cambiar hasta confirmar su versión. | Confirmar la versión del CRUD que se usa como referencia. |
 | Subsanaciones y estudios | Sin persistencia. | Historia 9. |
 | Nager.Date | Dependencia pública que el MF llama directo. | Se queda en el MF (decisión del 1 de diciembre). El MID no consulta festivos. |
 | Búsqueda libre del listado (bloqueante) | El CRUD no tiene OR entre campos. Verificado el 3 de diciembre: `__in` aceptaba un solo valor. Desde el 4 de diciembre (cambio pendiente), `|` es OR dentro de un mismo campo. | Revisar con el equipo: consultas por campo en el MID, búsqueda solo por título o campo combinado en el CRUD. Ver `historia_1/payloads.md`, §4.3. |
@@ -190,5 +187,5 @@ Para el MF no existe OpenSpec. Se usan las tareas de la historia y la matriz de 
 - Modelo y reglas: #34, #73 y #78.
 - Cliente y entregas: #44, #51, #56, #62 y #74.
 - Registro de proveedores, patrón de referencia: #65, #66, #75, #79, #81 y #85.
-- Specs del registro de proveedores (rama de referencia `feature/issue-79/implementacion-endpoints-registro-proveedores`): `agora_mid:openspec/specs/registro-proveedor-natural/spec.md` y `agora_mid:openspec/specs/gestion-proveedores-crud-cliente/spec.md`.
-- Modelo del CRUD (rama `feature/78-nuevo-modelo`): `cotizaciones_crud:database/agora_cotizaciones.dbml`. Un subconjunto generado de la misma fuente está en `esquemas/agora_cotizaciones.dbml`.
+- Specs del registro de proveedores: `agora_mid:openspec/specs/registro-proveedor-natural/spec.md` y `agora_mid:openspec/specs/gestion-proveedores-crud-cliente/spec.md`.
+- Modelo del CRUD: `cotizaciones_crud:database/agora_cotizaciones.dbml`. Un subconjunto generado de la misma fuente está en `esquemas/agora_cotizaciones.dbml`.

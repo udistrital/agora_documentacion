@@ -2,7 +2,7 @@
 
 ## Fuente y estado
 
-Rama de lectura del CRUD: `feature/78-nuevo-modelo` de `cotizaciones_crud`. Tiene el PR #4 abierto y no está integrada en `develop`.
+Fuente del CRUD: `cotizaciones_crud:database/agora_cotizaciones.dbml`. Las cifras de este documento corresponden a esa versión, verificada el 19 de diciembre. Los cambios de estado de cotización (issue #124, commit `a65bd66`) forman parte de esa versión: `hist_mst_cotizacion.estado_id` y `hist_mst_cotizacion_estado_hist`.
 
 La fuente revisada es el repositorio `cotizaciones_crud`, junto con
 `cotizaciones_crud:database/agora_cotizaciones.dbml`,
@@ -10,8 +10,8 @@ La fuente revisada es el repositorio `cotizaciones_crud`, junto con
 `cotizaciones_crud:swagger/swagger.yml` y
 `cotizaciones_crud:routers/router.go`.
 
-El DBML declara 20 tablas del esquema `cotizaciones`, 122 campos y 21
-referencias. La [issue #78](https://github.com/udistrital/agora_documentacion/issues/78)
+El DBML declara 24 tablas del esquema `cotizaciones`, 143 campos y 30
+referencias (antes del 19 de diciembre: 20 tablas, 122 campos y 21 referencias). La [issue #78](https://github.com/udistrital/agora_documentacion/issues/78)
 es la issue más reciente de implementación del CRUD y sigue abierta. Sus
 comentarios contienen decisiones funcionales y cambios posteriores que no se
 deben deducir solo de las casillas de aceptación.
@@ -22,7 +22,7 @@ deben deducir solo de las casillas de aceptación.
 |---|---|
 | Solicitud y snapshot vigente | `mst_solicitud_cotizacion`, `hist_mst_solicitud_cotizacion` |
 | Ítems/versiones de solicitud | `hist_det_solicitud_cotizacion`, `rel_hist_mst_det_solicitud_cotizacion` |
-| Estados e historial | `hist_mst_solicitud_cotizacion_estado_hist` |
+| Estados e historial | `hist_mst_solicitud_cotizacion_estado_hist`, `hist_mst_cotizacion_estado_hist` |
 | Pagos | `forma_pago` |
 | Segmentación de proveedores | `solicitud_cotizacion_actividad_economica`, `solicitud_cotizacion_nucleo_basico` |
 | Especificaciones y cargue | `solicitud_cotizacion_especificacion_tecnica`, `cargue_masivo` |
@@ -54,7 +54,8 @@ el DDL.
 | `rel_solicitud_cotizacion_proveedor` | Solicitud, `proveedor_id` y `notificacion_id` opcional; puente de invitación/proveedor. |
 | `notificacion` | Proveedor notificado, tercero notificador y estado de envío; no tiene vínculo directo obligatorio a una solicitud. |
 | `mst_cotizacion` | Raíz de la oferta vinculada a `rel_solicitud_cotizacion_proveedor`. |
-| `hist_mst_cotizacion` | Oferta, fecha de envío/vencimiento, descripción, información de entrega, descuentos, observaciones, UUID `soporte_cotizacion` y `registro_actual`. |
+| `hist_mst_cotizacion` | Oferta, estado (`estado_id`, `NOT NULL`, catálogo externo), fecha de envío/vencimiento, descripción, información de entrega, descuentos, observaciones, UUID `soporte_cotizacion` y `registro_actual`. |
+| `hist_mst_cotizacion_estado_hist` | Cotización histórica (`hist_mst_cotizacion_id`, `NOT NULL`, única llave foránea de la tabla), responsable tercero, justificación y estado histórico (`estado_hist_id`, `NOT NULL`). Auditoría estándar. |
 | `hist_det_cotizacion` | Oferta, detalle de solicitud, valor unitario, IVA, ficha técnica y `registro_actual`. |
 | `rel_hist_mst_det_cotizacion` | `maestro_id`, `detalle_id`; composición de cada versión de oferta. |
 | `solicitud_cotizacion_observacion_proveedor` | Relación invitación/proveedor, texto, indicador/fecha de visto por solicitante. |
@@ -67,6 +68,8 @@ el DDL.
 no convertirlos a enteros ni redondearlos en la capa MID.
 
 ### Relaciones que condicionan la orquestación
+
+- Oferente: el proveedor se convierte en oferente cuando presenta una cotización asociada a una solicitud con la que se le relacionó (confirmado el 19 de diciembre). `hist_mst_cotizacion_estado_hist` registra los estados de esa cotización, es decir, los estados del oferente.
 
 - `mst_solicitud_cotizacion` es la raíz de la solicitud; los datos funcionales
   se guardan en `hist_mst_solicitud_cotizacion`. Los ítems históricos se
@@ -107,6 +110,8 @@ sin una relación local garantizada: proveedor, tercero/responsable,
 dependencias, estados, tipos, actividades y núcleos. El MID debe resolver o
 validar esas referencias con su servicio propietario y conservar los IDs
 retornados; no debe crear parámetros ni duplicar datos de terceros/proveedores.
+
+`hist_mst_cotizacion.estado_id` es `NOT NULL` y no tiene llave foránea en el esquema. Es un catálogo externo que valida el middleware, así que el CRUD no valida sus valores (decisión del 19 de diciembre, issue #124).
 
 Los documentos se representan mediante UUID/enlaces, no mediante binarios.
 Decisión de la reunión del 2 de diciembre (cambio de CRUD acordado, pendiente de
@@ -158,3 +163,10 @@ Resumen de las pruebas contra el CRUD local. El detalle y los casos están en `h
 - `UsuarioCreacionId` no cambia por PUT cuando ya tiene valor.
 
 Detalle en `commentarios/verificacion/verificacion_04-12-2026.md`, sección 7.
+
+## Comportamiento verificado de los estados de cotización (19 de diciembre)
+
+- `POST` y `PUT` de `hist_mst_cotizacion` sin `estado_id`, o con `null`, responden `400`. Con `estado_id`, el valor se guarda y el `PUT` lo actualiza.
+- `hist_mst_cotizacion_estado_hist` tiene CRUD completo. Un `hist_mst_cotizacion_id` inexistente responde `400`.
+
+Detalle en `commentarios/verificacion/verificacion_19-12-2026-01.md`.
