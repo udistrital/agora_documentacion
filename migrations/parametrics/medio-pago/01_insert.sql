@@ -5,8 +5,7 @@ SET client_encoding TO 'UTF8';
 -- Catálogo : Medio de pago (MED_PAG_COT), área COTIZACIONES
 -- Fuente   : V1, core.medio_pago; uso en producción de los ids 1, 2 y 7
 --            (validacion/issue_91/paquete_05_medio_pago.md).
--- Estado   : LISTA PENDIENTE DE CONFIRMACIÓN por el equipo y funcionamiento.
---            Ajustar solo el bloque VALUES del paso 3 (y los de 02 y 03).
+-- Estado   : lista aprobada por el líder técnico el 2026-12-19.
 -- Motor    : PostgreSQL | Esquema: parametros
 -- Orden    : area_tipo -> tipo_parametro -> parametro
 -- Idempotente: sí; identifica registros por nombre y código de abreviación.

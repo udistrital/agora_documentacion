@@ -2,7 +2,7 @@
 
 ## 1. Estado
 
-Scripts escritos y probados. **La lista de valores está pendiente de confirmación** por el equipo y por funcionamiento. Cuando se confirme, solo se ajustan los bloques de valores de los tres scripts.
+Lista aprobada por el líder técnico el 2026-12-19. Ejecutado en pruebas el 2026-12-19 (tipo 250; ids 8473, 8474 y 8475), con verificación `OK`. En producción no se ha ejecutado.
 
 ## 2. Propósito
 
@@ -19,7 +19,7 @@ No se confunde con la forma de pago (`TIP_FOR_PAG_COT`): esta dice cuándo se pa
 
 Con `MPA`, 596 solicitudes de V1 quedarían sin destino al migrar. El detalle y las fuentes están en `validacion/issue_91/paquete_05_medio_pago.md`.
 
-## 4. Valores propuestos (pendientes de confirmación)
+## 4. Valores
 
 | Orden | Código | Nombre | Descripción | Id V1 |
 |---:|---|---|---|---:|
@@ -28,6 +28,8 @@ Con `MPA`, 596 solicitudes de V1 quedarían sin destino al migrar. El detalle y 
 | 3 | `CONSIGNACION` | Consignación | Pago mediante consignación en una cuenta bancaria. | 7 |
 
 Tipo: `MED_PAG_COT` "Medio de pago". Las descripciones del tipo y de los valores llevan la marca `[Semilla: issue #91]`.
+
+No pasan a V2 Tarjeta de crédito, Tarjeta débito, Cheque y Dinero electrónico: ninguna solicitud de V1 los usa en producción. V1 permite elegir tarjeta de crédito, con un aviso sobre la Resolución 067 de 2017; si se necesita, se agrega como un valor más.
 
 ## 5. Scripts
 
@@ -50,5 +52,6 @@ Ver `validacion/issue_91/paquete_05_medio_pago.md`, sección 12.
 
 ## 7. Pendiente
 
-- Confirmar con funcionamiento los valores de `core.medio_pago` en producción.
-- Confirmar con el equipo la lista final y el reemplazo de `MPA` en el MF.
+- Ejecutar los scripts en producción.
+- Reemplazar `MPA` por `MED_PAG_COT` en el MF (paso 4 del asistente).
+- Al migrar los datos, verificar en producción los nombres de los ids 1, 2 y 7 de `core.medio_pago`; se tomaron de pruebas.

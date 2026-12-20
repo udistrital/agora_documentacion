@@ -4,7 +4,7 @@ SET client_encoding TO 'UTF8';
 -- Issue     : #91
 -- Catalogo  : Medio de pago (MED_PAG_COT)
 -- Objetivo  : Verificar identidad, valores, procedencia y duplicados.
--- Estado    : lista pendiente de confirmación; ajustar con 01 y 02.
+-- Estado    : lista aprobada por el líder técnico el 2026-12-19.
 -- Motor     : PostgreSQL
 -- Tipo      : Solo lectura
 -- =============================================================================
