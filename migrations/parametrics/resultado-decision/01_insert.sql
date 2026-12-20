@@ -6,8 +6,7 @@ SET client_encoding TO 'UTF8';
 -- Fuente   : V1, agora.resultado_cotizacion; en producción solo se usan
 --            1 APROBADO y 2 RECHAZADO; 3 RECOTIZAR sin registros
 --            (validacion/issue_91/paquete_07_resultado_decision.md).
--- Estado   : LISTA PENDIENTE DE CONFIRMACIÓN por el equipo y funcionamiento.
---            Ajustar solo el bloque VALUES del paso 3 (y los de 02 y 03).
+-- Estado   : lista aprobada por el líder técnico el 2026-12-19.
 -- Motor    : PostgreSQL | Esquema: parametros
 -- Orden    : area_tipo -> tipo_parametro -> parametro
 -- Idempotente: sí; identifica registros por nombre y código de abreviación.

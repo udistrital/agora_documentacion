@@ -2,7 +2,7 @@
 
 ## 1. Estado
 
-Scripts escritos y probados. **La lista de valores está pendiente de confirmación** por el equipo y por funcionamiento. Cuando se confirme, solo se ajustan los bloques de valores de los tres scripts.
+Lista aprobada por el líder técnico el 2026-12-19. Ejecutado en pruebas el 2026-12-19 (tipo 251; ids 8476 y 8477), con verificación `OK`. En producción no se ha ejecutado.
 
 ## 2. Propósito
 
@@ -16,9 +16,9 @@ Catálogo de la respuesta del solicitante a la cotización de cada proveedor, en
 | 2 | RECHAZADO | 774.899 |
 | 3 | RECOTIZAR | 0 |
 
-Fuente: `validacion/issue_91/consultas/03_v1_produccion.txt`, 7.1 y 7.2. `RECOTIZAR` no tiene registros y no aparece en el modelo propuesto (#32) ni en el MF, por eso no se incluye. El análisis completo está en `validacion/issue_91/paquete_07_resultado_decision.md`.
+Fuente: `validacion/issue_91/consultas/03_v1_produccion.txt`, 7.1 y 7.2. `RECOTIZAR` no tiene registros y no aparece en el modelo propuesto (#32) ni en el MF, por eso no se incluye. En V1 se volvía a cotizar modificando la solicitud; V2 conserva ese camino con el estado `ENVIADA_PROV_MOD_COT`. El análisis completo está en `validacion/issue_91/paquete_07_resultado_decision.md`.
 
-## 4. Valores propuestos (pendientes de confirmación)
+## 4. Valores
 
 | Orden | Código | Nombre | Descripción | Id V1 |
 |---:|---|---|---|---:|
@@ -48,6 +48,6 @@ Ver `validacion/issue_91/paquete_07_resultado_decision.md`, sección 9.
 
 ## 7. Pendiente
 
-- Confirmar con el equipo que `RECOTIZAR` no pasa a V2.
-- Confirmar con funcionamiento que en V1 no se usaba la recotización por otra vía.
+- Ejecutar los scripts en producción.
+- Migrar las decisiones de V1 buscando el valor por código, no por id.
 - Fuera del catálogo: el resultado de la validación del ordenador no tiene campo en el CRUD actual (se trata en el #84).
