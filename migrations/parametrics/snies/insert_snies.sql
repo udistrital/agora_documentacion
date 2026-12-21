@@ -11,6 +11,8 @@ SET client_encoding TO 'UTF8';
 --            - Inactiva (no borra) los 30 nombres partidos si existen,
 --              marcándolos [Inactivado: issue #91].
 --            Donde el SNIES no existe (producción) quedan solo los 55.
+--            Al final comprueba que queden exactamente los 55 activos;
+--            si no, cancela todo el cargue.
 -- =============================================================================
 -- Idempotente: SI. Los ids se asignan por secuencia, en el orden del catálogo.
 
@@ -278,5 +280,97 @@ WHERE t.codigo_abreviacion = v.tipo_codigo
   AND p.nombre = v.nombre
   AND p.activo
   AND strpos(COALESCE(p.descripcion, ''), '[Inactivado: issue #91]') = 0;
+
+-- 6. Comprobación final: el SNIES debe quedar con 8 áreas de conocimiento
+--    activas y exactamente los 55 núcleos de la referencia activos. Si no,
+--    se cancela todo el cargue (nada queda aplicado).
+DO $$
+DECLARE
+    v_activos   integer;
+    v_esperados integer;
+    v_tipos     integer;
+BEGIN
+    SELECT COUNT(*) INTO v_tipos
+    FROM parametros.tipo_parametro t
+    JOIN parametros.area_tipo a ON a.id = t.area_tipo_id AND a.nombre = 'SNIES'
+    WHERE t.activo;
+
+    SELECT COUNT(*) INTO v_activos
+    FROM parametros.parametro p
+    JOIN parametros.tipo_parametro t ON t.id = p.tipo_parametro_id
+    JOIN parametros.area_tipo a ON a.id = t.area_tipo_id AND a.nombre = 'SNIES'
+    WHERE p.activo;
+
+    SELECT COUNT(*) INTO v_esperados
+    FROM (VALUES
+        ('AGRO_VET_AFINES', 'AGRONOMÍA', 'AGRONOMÍA'),
+        ('AGRO_VET_AFINES', 'MED_VETERINARIA', 'MEDICINA VETERINARIA'),
+        ('AGRO_VET_AFINES', 'ZOOTECNIA', 'ZOOTECNIA'),
+        ('BELLAS_ARTES', 'ART_PLA_VIS_AFINES', 'ARTES PLÁSTICAS, VISUALES Y AFINES'),
+        ('BELLAS_ARTES', 'ART_REP', 'ARTES REPRESENTATIVAS'),
+        ('BELLAS_ARTES', 'DISEÑO', 'DISEÑO'),
+        ('BELLAS_ARTES', 'PUBLICIDAD_AFINES', 'PUBLICIDAD Y AFINES'),
+        ('BELLAS_ARTES', 'OTROS_ARTES', 'OTROS PROGRAMAS ASOCIADOS A BELLAS ARTES'),
+        ('BELLAS_ARTES', 'MUSICA', 'MÚSICA'),
+        ('CIENCIAS_EDUCACIÓN', 'EDUCACIÓN', 'EDUCACIÓN'),
+        ('CIENCIAS_SALUD', 'BACTERIOLOGÍA', 'BACTERIOLOGÍA'),
+        ('CIENCIAS_SALUD', 'ENFERMERÍA', 'ENFERMERÍA'),
+        ('CIENCIAS_SALUD', 'INST_QUIRÚRGICA', 'INSTRUMENTACIÓN QUIRÚRGICA'),
+        ('CIENCIAS_SALUD', 'MEDICINA', 'MEDICINA'),
+        ('CIENCIAS_SALUD', 'NUTRICIÓN_DIETÉTICA', 'NUTRICIÓN Y DIETÉTICA'),
+        ('CIENCIAS_SALUD', 'ODONTOLOGÍA', 'ODONTOLOGÍA'),
+        ('CIENCIAS_SALUD', 'OPTOM_OTROS_SALUD', 'OPTOMETRÍA, OTROS PROGRAMAS DE CIENCIAS DE LA SALUD'),
+        ('CIENCIAS_SALUD', 'SALUD_PÚBLICA', 'SALUD PÚBLICA'),
+        ('CIENCIAS_SALUD', 'TERAPIAS', 'TERAPIAS'),
+        ('CIENCIAS_HUMANAS', 'ANTROP_ARTES_LIB', 'ANTROPOLOGÍA, ARTES LIBERALES'),
+        ('CIENCIAS_HUMANAS', 'BIBLIO_OTROS_SOC', 'BIBLIOTECOLOGÍA, OTROS DE CIENCIAS SOCIALES Y HUMANAS'),
+        ('CIENCIAS_HUMANAS', 'CIENC_POL_REL_INT', 'CIENCIA POLÍTICA, RELACIONES INTERNACIONALES'),
+        ('CIENCIAS_HUMANAS', 'COM_SOC_PERIOD', 'COMUNICACIÓN SOCIAL, PERIODISMO Y AFINES'),
+        ('CIENCIAS_HUMANAS', 'DEPOR_EDFIS_RECREA', 'DEPORTES, EDUCACIÓN FÍSICA Y RECREACIÓN'),
+        ('CIENCIAS_HUMANAS', 'DERECHO_AFINES', 'DERECHO Y AFINES'),
+        ('CIENCIAS_HUMANAS', 'FILOS_TEOLOG', 'FILOSOFÍA, TEOLOGÍA Y AFINES'),
+        ('CIENCIAS_HUMANAS', 'FORMACIÓN_MIL_POL', 'FORMACIÓN RELACIONADA CON EL CAMPO MILITAR O POLICIAL'),
+        ('CIENCIAS_HUMANAS', 'GEOGRAF_HISTORIA', 'GEOGRAFÍA, HISTORIA'),
+        ('CIENCIAS_HUMANAS', 'LENG_LIT_LING', 'LENGUAS MODERNAS, LITERATURA, LINGÜÍSTICA Y AFINES'),
+        ('CIENCIAS_HUMANAS', 'PSICOLOGÍA', 'PSICOLOGÍA'),
+        ('CIENCIAS_HUMANAS', 'SOCIOL_TRAB_SOCIAL', 'SOCIOLOGÍA, TRABAJO SOCIAL Y AFINES'),
+        ('ECONO_ADMIN_AFINES', 'ADMINISTRACIÓN', 'ADMINISTRACIÓN'),
+        ('ECONO_ADMIN_AFINES', 'CONTADURÍA_PÚBLICA', 'CONTADURÍA PÚBLICA'),
+        ('ECONO_ADMIN_AFINES', 'ECONOMÍA', 'ECONOMÍA'),
+        ('ING_ARQ_AFINES', 'ARQUITECTURA', 'ARQUITECTURA'),
+        ('ING_ARQ_AFINES', 'ING_ADMIN_AFINES', 'INGENIERÍA ADMINISTRATIVA Y AFINES'),
+        ('ING_ARQ_AFINES', 'ING_AGRIC_FOREST', 'INGENIERÍA AGRÍCOLA, FORESTAL Y AFINES'),
+        ('ING_ARQ_AFINES', 'ING_AGROIND_ALIM', 'INGENIERÍA AGROINDUSTRIAL, ALIMENTOS Y AFINES'),
+        ('ING_ARQ_AFINES', 'ING_AGRON_PECUARIA', 'INGENIERÍA AGRONÓMICA, PECUARIA Y AFINES'),
+        ('ING_ARQ_AFINES', 'ING_AMB_SANITARIA', 'INGENIERÍA AMBIENTAL, SANITARIA Y AFINES'),
+        ('ING_ARQ_AFINES', 'ING_BIOMÉDICA_AFINES', 'INGENIERÍA BIOMÉDICA Y AFINES'),
+        ('ING_ARQ_AFINES', 'ING_CIVIL_AFINES', 'INGENIERÍA CIVIL Y AFINES'),
+        ('ING_ARQ_AFINES', 'ING_MINAS_METAL', 'INGENIERÍA DE MINAS, METALURGIA Y AFINES'),
+        ('ING_ARQ_AFINES', 'ING_SIST_TELEM', 'INGENIERÍA DE SISTEMAS, TELEMÁTICA Y AFINES'),
+        ('ING_ARQ_AFINES', 'ING_ELÉCTRICA_AFINES', 'INGENIERÍA ELÉCTRICA Y AFINES'),
+        ('ING_ARQ_AFINES', 'ING_ELECT_TELECOM', 'INGENIERÍA ELECTRÓNICA, TELECOMUNICACIONES Y AFINES'),
+        ('ING_ARQ_AFINES', 'ING_INDUSTRIAL_AFIN', 'INGENIERÍA INDUSTRIAL Y AFINES'),
+        ('ING_ARQ_AFINES', 'ING_MECÁNICA_AFINES', 'INGENIERÍA MECÁNICA Y AFINES'),
+        ('ING_ARQ_AFINES', 'ING_QUÍMICA_AFINES', 'INGENIERÍA QUÍMICA Y AFINES'),
+        ('ING_ARQ_AFINES', 'OTRAS_INGENIERÍAS', 'OTRAS INGENIERÍAS'),
+        ('MAT_NATURALES', 'BIOLOG_MICROBIOL', 'BIOLOGÍA, MICROBIOLOGÍA Y AFINES'),
+        ('MAT_NATURALES', 'FISICA', 'FÍSICA'),
+        ('MAT_NATURALES', 'GEOLOG_OTROS_NAT', 'GEOLOGÍA, OTROS PROGRAMAS DE CIENCIAS NATURALES'),
+        ('MAT_NATURALES', 'MATEM_ESTADIST', 'MATEMÁTICAS, ESTADÍSTICA Y AFINES'),
+        ('MAT_NATURALES', 'QUÍMICA_AFINES', 'QUÍMICA Y AFINES')
+         ) AS v(tipo_codigo, codigo_abreviacion, nombre)
+    JOIN parametros.tipo_parametro t ON t.codigo_abreviacion = v.tipo_codigo
+    JOIN parametros.area_tipo a ON a.id = t.area_tipo_id AND a.nombre = 'SNIES'
+    JOIN parametros.parametro p ON p.tipo_parametro_id = t.id
+                               AND p.codigo_abreviacion = v.codigo_abreviacion
+                               AND p.nombre = v.nombre
+                               AND p.activo;
+
+    IF v_tipos <> 8 OR v_activos <> 55 OR v_esperados <> 55 THEN
+        RAISE EXCEPTION 'Cargue cancelado: quedarían % áreas de conocimiento activas y % núcleos activos, de ellos % de la referencia (se esperan 8, 55 y 55). No se aplicó ningún cambio.',
+            v_tipos, v_activos, v_esperados;
+    END IF;
+    RAISE NOTICE 'Comprobación final OK: 8 áreas de conocimiento y 55 núcleos activos de la referencia.';
+END $$;
 
 COMMIT;
