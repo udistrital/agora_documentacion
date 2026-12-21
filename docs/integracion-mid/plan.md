@@ -111,7 +111,7 @@ Los detalles guardan solo 8213 u 8214. Un detalle con 8215 se rechaza. El MID es
 | 6 | Tablero, comparativo y detalle de oferta | Pendiente | Filtrar datos visibles por rol. Las reglas de cómputo y de orden deben aprobarse. |
 | 7 | Decisión del solicitante | Pendiente | Una sola decisión pendiente por invitación. Escribe `decision_solicitante`, estado histórico y notificación. |
 | 8 | Validación del ordenador | Pendiente | Asignación del ordenador. Evitar doble resolución. Escribe `validacion_ordenador` y estado histórico. |
-| 9 | Subsanaciones, estudios de mercado y modificaciones completas | Bloqueado | Sin tablas dedicadas en el modelo. Hay que decidir si quedan fuera, si se representan con tablas existentes o si el CRUD se amplía. |
+| 9 | Subsanaciones, estudios de mercado y gestión completa de modificaciones | Bloqueado | Sin tablas dedicadas para subsanaciones y estudios de mercado. La apertura y edición del borrador de modificación #107 quedaron implementadas el 21 de diciembre; aprobación, rechazo y bandeja del ordenador siguen dependiendo del flujo de aprobación. |
 | 10 | Migrar SICAPITAL desde el MF al MID | Cancelada (1 de diciembre) | La lectura de SICAPITAL se queda en el MF. |
 | 11 | Cablear el MF al MID en todas las pantallas | Pendiente | Historias 1 a 8 completas. Retirar `SolicitudesServiceMock` del módulo. |
 

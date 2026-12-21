@@ -204,6 +204,19 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 | Tabla `documento` y tabla de rompimiento con solicitudes/cotizaciones; metadatos en `gestor_documental` | Acordado, pendiente de implementar |
 | Tabla `documentos_requeridos` asociada a `mst_solicitud_cotizacion`, con bandera obligatorio/complementario y descripción | Acordado, pendiente de implementar |
 
+## Decisiones del 21 de diciembre (modificación de solicitud, #107)
+
+- **Alcance.** La issue 107 cubre la creación y la edición del borrador de modificación. Quedan fuera la aprobación, el rechazo, la bandeja del ordenador y las vistas de rechazo, que dependen del flujo de aprobación de la issue 111.
+- **Regla de apertura.** Solo se abre una modificación si la versión vigente no está en Borrador. Solo puede haber una modificación abierta a la vez: una versión activa con `RegistroActual=false` en `BORRADOR_COT`. Mientras una modificación esté enviada a aprobación, no se abre otra hasta su aprobación o rechazo. La aprobación queda fuera de este alcance.
+- **Versión de modificación.** Endpoint `POST /v1/solicitud/modificar/{idMst}`, donde `idMst` es `mst_solicitud_cotizacion.id`. Crea una `hist_mst_solicitud_cotizacion` en `BORRADOR_COT` con `RegistroActual=false` y `anterior_id` igual a la versión vigente. Copia los datos de negocio de la vigente, su historial de estado `BORRADOR_COT` y sus relaciones activas con los ítems. No crea ítems nuevos. No pasa a `registro_actual` hasta la aprobación.
+- **Creación activa y compensación.** El CRUD no permite crear un registro inactivo: el `POST` de `hist_mst_solicitud_cotizacion` asigna `Activo=true` (`cotizaciones_crud:controllers/hist_mst_solicitud_cotizacion.go`, línea 54). Si la copia de relaciones falla, el MID inactiva la versión con el borrado lógico y responde `502`. Si ese borrado también falla, la modificación queda abierta, bloquea nuevas aperturas (`409`) y requiere revisión manual.
+- **Primera edición de un ítem compartido.** Si otra versión activa usa el ítem, el MID inactiva primero la relación original con la versión, crea una copia con `tipo_registro=REGISTRO_MANUAL` y la relaciona con la versión. El orden evita que la versión tenga dos relaciones activas con el mismo `DetSolicitudCotizacionId`, que el MID rechaza con `409`. El original no cambia. Si solo lo usa esa versión, se edita en su lugar. La copia pierde el origen `CARGUE_MASIVO`, y así se confirmó como comportamiento esperado, porque el cargue se hizo en la versión anterior.
+- **Eliminación en una modificación.** Inactiva solo la relación con esa versión. El ítem no se elimina aunque no tenga otras relaciones.
+- **Cargue masivo.** Responde `409` en una versión con `RegistroActual=false`. Sigue permitido en la edición del primer Borrador. Es una tarea retroactiva de la issue 110, incluida en este alcance.
+- **Clasificación.** La versión de modificación calcula `tipo_bien_servicio_id` con sus ítems copiados. Sin ítems, queda en NULL (confirmado).
+- **Pendiente.** No está decidido si las solicitudes canceladas o desiertas pueden abrir una modificación. Cuando se integre el flujo de aprobación, la regla de modificación abierta debe incluir la versión enviada a aprobación.
+- **Estado de implementación.** El cambio de OpenSpec quedó implementado y archivado el 21 de diciembre de 2026, con 18/18 tareas completas. Las specs principales quedaron sincronizadas en `cotizaciones_mid:openspec/specs/modificacion-solicitud-cotizacion/`, `cotizaciones_mid:openspec/specs/items-solicitud-cotizacion/` y `cotizaciones_mid:openspec/specs/cargue-masivo-items-solicitud/`. Los grupos 2, 3 y 4 quedaron verificados en vivo y restaurados; el MF conserva su plan separado en `plans/issue-107/crear-modificacion-solicitud/`, pendiente de ejecución.
+
 ## Decisiones y verificación del 19 de diciembre (rutas con parámetros al final, #110)
 
 - **Convención.** Los parámetros de ruta van al final del endpoint. Surge de la review de `cotizaciones_mid` PR #10. El equipo confirmó que aplica a todas las rutas, se hace bajo la issue 110 e incluye las rutas de la issue 93. Opción A: segmentos fijos y parámetros consecutivos al final, por ejemplo `/v1/solicitud/detalle/{id}/{detalleId}`. No se mantienen alias de las rutas anteriores, y el MID y el MF se despliegan juntos.
@@ -411,6 +424,9 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 - Rutas con parámetros al final en el MID, #110 (archivado el 19 de diciembre): `cotizaciones_mid:openspec/changes/archive/2026-12-19-refactor-rutas-parametros-final/`
 - [Verificación del MID con rutas nuevas, 19 de diciembre](commentarios/verificacion/verificacion_19-12-2026-02.md)
 - [Verificación de interfaz del MF y equivalencia HTTP, 19 de diciembre](commentarios/verificacion/verificacion_19-12-2026-03.md)
+- [Plan del MF para crear la modificación de una solicitud, #107 (plan sin spec)](plans/issue-107/crear-modificacion-solicitud/tasks.md)
+- Modificación de solicitud en el MID, #107 (implementada y archivada el 21 de diciembre): `cotizaciones_mid:openspec/changes/archive/2026-12-21-crear-modificacion-solicitud/`
+- [Verificación en vivo de apertura y edición/eliminación/cargue del 21 de diciembre](commentarios/verificacion/verificacion_21-12-2026-01.md)
 
 ## Secuencia de lectura recomendada
 

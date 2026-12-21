@@ -170,3 +170,14 @@ Detalle en `commentarios/verificacion/verificacion_04-12-2026.md`, sección 7.
 - `hist_mst_cotizacion_estado_hist` tiene CRUD completo. Un `hist_mst_cotizacion_id` inexistente responde `400`.
 
 Detalle en `commentarios/verificacion/verificacion_19-12-2026-01.md`.
+
+## Comportamiento del CRUD para modificaciones (21 de diciembre)
+
+Verificado en el código de `cotizaciones_crud` (`develop` y la rama actual):
+
+- `POST` de `hist_mst_solicitud_cotizacion` asigna `Activo=true` sin leer el campo del cuerpo (`controllers/hist_mst_solicitud_cotizacion.go`, línea 54). No es posible crear una versión inactiva.
+- El borrado lógico de `hist_mst_solicitud_cotizacion` asigna `Activo=false` y actualiza la fila (línea 268). Es la única forma de inactivar una versión creada.
+- `hist_mst_solicitud_cotizacion` tiene `registro_actual` y `anterior_id`, con llave foránea a sí misma. El cambio de OpenSpec de la issue 107 usa ambos para la versión de modificación.
+- `hist_det_solicitud_cotizacion` tiene `registro_actual` y `tipo_registro`, pero no tiene `anterior_id`. La copia de un ítem compartido no necesita vínculo con su origen, porque la relación con la versión la identifica.
+
+Con estos hechos, la issue 107 no requiere cambios en el esquema del CRUD. El diseño, las specs y las tareas están archivados en `cotizaciones_mid:openspec/changes/archive/2026-12-21-crear-modificacion-solicitud/`, y las specs principales quedaron sincronizadas en `cotizaciones_mid:openspec/specs/modificacion-solicitud-cotizacion/`, `cotizaciones_mid:openspec/specs/items-solicitud-cotizacion/` y `cotizaciones_mid:openspec/specs/cargue-masivo-items-solicitud/`.

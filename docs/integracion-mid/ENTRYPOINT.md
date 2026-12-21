@@ -43,7 +43,7 @@ Verificar lo siguiente y reportar al usuario lo que no coincida con lo esperado:
 
 ## 4. Registro de documentos conocidos
 
-Lista de la última revisión (19 de diciembre de 2026). En esa revisión no hubo documentos nuevos ni eliminados. Las carpetas `commentarios/` y `commentarios/verificacion/` existen y contienen comentarios de avance y registros de verificación por fecha. Este registro no lleva cuenta de sus archivos ni los lee por defecto: se abren solo cuando la tarea lo requiera, por fecha o por referencia desde el README o la issue. `plans/` tampoco se registra. Verificar el resto contra el resultado de `glob` en cada sesión, según la sección 2.
+Lista de la última revisión (21 de diciembre de 2026). En esa revisión se confirmó la implementación y el archivo del change `crear-modificacion-solicitud` del MID. Las carpetas `commentarios/` y `commentarios/verificacion/` existen y contienen comentarios de avance y registros de verificación por fecha. Este registro no lleva cuenta de sus archivos ni los lee por defecto: se abren solo cuando la tarea lo requiera, por fecha o por referencia desde el README o la issue. `plans/` tampoco se registra. Verificar el resto contra el resultado de `glob` en cada sesión, según la sección 2.
 
 | Documento | Propósito |
 |---|---|
