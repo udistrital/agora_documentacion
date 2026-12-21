@@ -12,6 +12,16 @@ SET client_encoding TO 'UTF8';
 -- Motor    : PostgreSQL | Esquema: parametros
 -- Orden    : area_tipo -> tipo_parametro -> parametro
 -- Idempotente: sí; identifica registros mediante códigos de abreviación.
+-- Issue #91: el catálogo queda con los dos tipos dinámicos acordados el
+--            10 de diciembre (#90): DOC_INFOR para los anexos de la solicitud,
+--            y DOC_REQ y DOC_COMP para los documentos exigidos al oferente,
+--            según sean obligatorios o complementarios.
+--            - Crea solo DOC_INFOR, DOC_REQ y DOC_COMP, en el orden del listado.
+--            - Inactiva (no borra) ESTUDIOS_PREVIOS, ANEXO_TECNICO y CDP si
+--              existen, marcándolos [Inactivado: issue #91]: ningún cliente
+--              ni servicio de V2 los usa.
+--            - Al final comprueba que queden exactamente los 3 tipos vigentes
+--              activos; si no, cancela todo el cargue.
 -- =============================================================================
 BEGIN;
 
@@ -126,12 +136,10 @@ SELECT v.nombre,
        t.id,
        NULL
 FROM (VALUES
-    ('ESTUDIOS_PREVIOS', 'Estudios previos', 'Documento de estudios previos asociado a la solicitud.', 1),
-    ('ANEXO_TECNICO', 'Anexo técnico', 'Anexo que contiene las especificaciones técnicas de la solicitud.', 2),
-    ('CDP', 'Certificado de disponibilidad presupuestal (CDP)', 'Certificado de disponibilidad presupuestal asociado a la solicitud.', 3),
-    ('DOC_INFOR', 'DOCUMENTACIÓN INFORMATIVA', 'Documentación informativa asociada a la cotización.', 4),
-    ('DOC_REQ', 'DOCUMENTACIÓN REQUERIDA', 'Documentación requerida para la cotización.', 5),
-    ('DOC_COMP', 'DOCUMENTACIÓN COMPLEMENTARIA', 'Documentación complementaria asociada a la cotización.', 6)
+    -- Issue #91: ESTUDIOS_PREVIOS (1), ANEXO_TECNICO (2) y CDP (3) ya no se crean.
+    ('DOC_INFOR', 'Documentación informativa', 'Documentación informativa asociada a la cotización.', 4),
+    ('DOC_REQ', 'Documentación requerida', 'Documentación requerida para la cotización.', 5),
+    ('DOC_COMP', 'Documentación complementaria', 'Documentación complementaria asociada a la cotización.', 6)
 ) AS v(codigo_abreviacion, nombre, descripcion, numero_orden)
 JOIN parametros.area_tipo a ON a.nombre = 'Gestión de Cotizaciones'
 JOIN parametros.tipo_parametro t
@@ -141,6 +149,78 @@ WHERE NOT EXISTS (
     SELECT 1 FROM parametros.parametro p
     WHERE p.tipo_parametro_id = t.id
       AND (p.codigo_abreviacion = v.codigo_abreviacion OR p.nombre = v.nombre)
-);
+)
+ORDER BY v.numero_orden;
+
+-- 4. Issue #91: inactiva los tres tipos fijos de la primera versión, si existen
+--    (pruebas). No se borran, para no romper ids que ya se hayan usado.
+UPDATE parametros.parametro p
+SET activo = FALSE,
+    descripcion = COALESCE(p.descripcion, '') || ' [Inactivado: issue #91]',
+    fecha_modificacion = CURRENT_TIMESTAMP
+FROM (VALUES
+    ('ESTUDIOS_PREVIOS', 'Estudios previos'),
+    ('ANEXO_TECNICO', 'Anexo técnico'),
+    ('CDP', 'Certificado de disponibilidad presupuestal (CDP)')
+) AS v(codigo_abreviacion, nombre),
+     parametros.tipo_parametro t, parametros.area_tipo a
+WHERE a.nombre = 'Gestión de Cotizaciones'
+  AND a.codigo_abreviacion = 'COTIZACIONES'
+  AND t.area_tipo_id = a.id
+  AND t.codigo_abreviacion = 'TIP_DOC_COT'
+  AND p.tipo_parametro_id = t.id
+  AND p.codigo_abreviacion = v.codigo_abreviacion
+  AND p.nombre = v.nombre
+  AND p.activo
+  AND strpos(COALESCE(p.descripcion, ''), '[Inactivado: issue #91]') = 0;
+
+-- 5. Issue #91: comprobación final. TIP_DOC_COT debe quedar activo y con
+--    exactamente DOC_INFOR, DOC_REQ y DOC_COMP activos (código y nombre).
+--    Si no, se cancela todo el cargue (nada queda aplicado).
+DO $$
+DECLARE
+    v_tipo      integer;
+    v_activos   integer;
+    v_esperados integer;
+BEGIN
+    SELECT COUNT(*) INTO v_tipo
+    FROM parametros.tipo_parametro t
+    JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
+    WHERE a.nombre = 'Gestión de Cotizaciones'
+      AND a.codigo_abreviacion = 'COTIZACIONES'
+      AND t.codigo_abreviacion = 'TIP_DOC_COT'
+      AND t.activo;
+
+    SELECT COUNT(*) INTO v_activos
+    FROM parametros.parametro p
+    JOIN parametros.tipo_parametro t ON t.id = p.tipo_parametro_id
+    JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
+    WHERE a.nombre = 'Gestión de Cotizaciones'
+      AND a.codigo_abreviacion = 'COTIZACIONES'
+      AND t.codigo_abreviacion = 'TIP_DOC_COT'
+      AND p.activo;
+
+    SELECT COUNT(*) INTO v_esperados
+    FROM (VALUES
+        ('DOC_INFOR', 'Documentación informativa'),
+        ('DOC_REQ', 'Documentación requerida'),
+        ('DOC_COMP', 'Documentación complementaria')
+    ) AS v(codigo_abreviacion, nombre)
+    JOIN parametros.area_tipo a
+      ON a.nombre = 'Gestión de Cotizaciones' AND a.codigo_abreviacion = 'COTIZACIONES'
+    JOIN parametros.tipo_parametro t
+      ON t.area_tipo_id = a.id AND t.codigo_abreviacion = 'TIP_DOC_COT'
+    JOIN parametros.parametro p
+      ON p.tipo_parametro_id = t.id
+     AND p.codigo_abreviacion = v.codigo_abreviacion
+     AND p.nombre = v.nombre
+     AND p.activo;
+
+    IF v_tipo <> 1 OR v_activos <> 3 OR v_esperados <> 3 THEN
+        RAISE EXCEPTION 'Cargue cancelado: quedarían % tipos TIP_DOC_COT activos y % valores activos, de ellos % vigentes (se esperan 1, 3 y 3). No se aplicó ningún cambio.',
+            v_tipo, v_activos, v_esperados;
+    END IF;
+    RAISE NOTICE 'Comprobación final OK: TIP_DOC_COT con DOC_INFOR, DOC_REQ y DOC_COMP activos.';
+END $$;
 
 COMMIT;

@@ -1,123 +1,71 @@
-# Medio de pago — Issue #86
+# Medio de pago (`MED_PAG_COT`) — Issue #91
 
-## 1. Propósito
+## 1. Estado
 
-Documentar el catálogo de medios de pago requerido por el módulo de Cotizaciones y su correspondencia con los catálogos institucionales existentes.
+Lista aprobada por el líder técnico el 2026-12-19. Ejecutado en pruebas el 2026-12-19 (tipo 250; ids 8473, 8474 y 8475), con verificación `OK`. En producción no se ha ejecutado.
 
-## 2. Estado de la definición funcional
+## 2. Propósito
 
-La definición del catálogo y de sus valores está pendiente de confirmación funcional e institucional.
+Catálogo de medios de pago de la solicitud de cotización, en el área `COTIZACIONES` de Parámetros. Lo referencia `cotizaciones.hist_mst_solicitud_cotizacion.medio_pago_id` (opcional, sin llave foránea).
 
-Se requiere establecer qué medios de pago contempla el proceso de Cotizaciones, sus códigos, descripciones y reglas de utilización.
+No se confunde con la forma de pago (`TIP_FOR_PAG_COT`): esta dice cuándo se paga (contraentrega o pagos parciales); el medio de pago dice con qué instrumento.
 
-Un medio de pago identifica la forma o instrumento mediante el cual se realiza un pago. No debe confundirse con una condición de pago, que corresponde a las condiciones o términos bajo los cuales se efectúa.
+## 3. Por qué un catálogo propio
 
-## 3. Validación de catálogos existentes
+| Opción | Situación |
+|---|---|
+| V1, `core.medio_pago` (base `udistrital`) | 7 valores en pruebas. En producción solo se usan los ids 1, 2 y 7 (45, 1.856 y 551 solicitudes), que en pruebas son Efectivo, Transferencia y Consignación |
+| `MPA` (tipo 127, área `GC_ARGO`) | Medio de pago de los contratos de Argo v2: Cheque, Otra, Transacción y Transferencias. No existe en producción y no tiene efectivo ni consignación |
 
-Está pendiente consultar los registros existentes en Parámetros y determinar si hay un catálogo institucional reutilizable.
+Con `MPA`, 596 solicitudes de V1 quedarían sin destino al migrar. Fuente: consultas de solo lectura a V1 en pruebas y en producción (2026-12-17). La decisión está registrada en el [comentario de paquetes de la #91](https://github.com/udistrital/agora_documentacion/issues/91#issuecomment-7828710778), paquete 5.
 
-La existencia de referencias relacionadas con pagos, como `TIP_FOR_PAG_COT`, no demuestra por sí sola equivalencia funcional con este catálogo.
+## 4. Valores
 
-## 4. Estado de los scripts
+| Orden | Código | Nombre | Descripción | Id V1 |
+|---:|---|---|---|---:|
+| 1 | `EFECTIVO` | Efectivo | Pago en dinero en efectivo. | 1 |
+| 2 | `TRANSFERENCIA` | Transferencia | Pago mediante transferencia electrónica a una cuenta bancaria. | 2 |
+| 3 | `CONSIGNACION` | Consignación | Pago mediante consignación en una cuenta bancaria. | 7 |
 
-Los tres archivos son plantillas sin implementación SQL:
+Tipo: `MED_PAG_COT` "Medio de pago". Las descripciones del tipo y de los valores llevan la marca `[Semilla: issue #91]`.
 
-- `01_insert.sql`: pendiente de definición del catálogo y sus valores.
-- `02_rollback.sql`: pendiente de implementación del INSERT y de una estrategia segura de reversión.
-- `03_verification.sql`: pendiente de definición de los registros y reglas que se deben verificar.
+No pasan a V2 Tarjeta de crédito, Tarjeta débito, Cheque y Dinero electrónico: ninguna solicitud de V1 los usa en producción. V1 permite elegir tarjeta de crédito, con un aviso sobre la Resolución 067 de 2017; si se necesita, se agrega como un valor más.
 
-No contienen operaciones SQL de inserción, eliminación ni verificación. No ejecutar como scripts funcionales.
+## 5. Scripts
 
-## 5. Pendientes
+| Archivo | Qué hace |
+|---|---|
+| `01_insert.sql` | Crea el área `COTIZACIONES` si falta (como en producción), el tipo y los valores que no existan. No fija ids; los asigna en el orden del catálogo. Una segunda ejecución no cambia nada |
+| `02_rollback.sql` | Elimina solo los valores y el tipo con la marca `[Semilla: issue #91]`. Se cancela si hay duplicados o dependencias en `parametros`. Conserva el área |
+| `03_verification.sql` | Solo lectura: identidad del área y el tipo, valores esperados, adicionales, duplicados, conteo y procedencia |
 
-1. Confirmar la definición funcional de medio de pago.
-2. Identificar los códigos y descripciones institucionales.
-3. Consultar los catálogos existentes en Parámetros.
-4. Determinar si corresponde reutilizar un catálogo existente o crear uno nuevo.
-5. Implementar scripts idempotentes, reversión y verificación una vez aprobada la definición.
-6. Documentar las pruebas y sus evidencias.
+Para cambiar la lista, ajustar a la vez:
+- `01_insert.sql`, paso 3 (bloque `VALUES`).
+- `02_rollback.sql`, lista de validación y lista del `DELETE`.
+- `03_verification.sql`, secciones 2, 3 y 6.
 
-## 6. Conclusión
+Antes del rollback en un ambiente con solicitudes, confirmar en la base de Cotizaciones que ningún `medio_pago_id` usa estos ids.
 
-El paquete está preparado únicamente como estructura documental. La implementación SQL depende de la confirmación funcional e institucional del catálogo y de la revisión de los registros existentes en Parámetros.
+## 6. Pruebas
 
-## 7. Hallazgos de trazabilidad técnica y funcional
+En una base local de PostgreSQL 17 (2026-12-17):
 
-### 7.1 Referencia en el modelo físico
+| Caso | Resultado |
+|---|---|
+| Copia sin el área `COTIZACIONES` (como producción), primera ejecución | Crea 1 área, 1 tipo y 3 valores, con ids en orden |
+| Segunda ejecución | Sin cambios |
+| Verificación | `OK` en el tipo y los 3 valores; 0 adicionales; procedencia con la marca de la #91 |
+| Cargue de forma de pago después | Una sola área `COTIZACIONES` |
+| Rollback | Borra 3 valores y el tipo; conserva el área. Una segunda ejecución avisa que no hay nada que revertir |
+| Cargue después del rollback | Vuelve a crear el tipo y los valores |
+| Rollback con un parámetro hijo | Se cancela sin borrar nada |
+| Copia de pruebas (área existente) | Crea 1 tipo y 3 valores; el resto de Parámetros no cambia |
+| Tipo con el mismo nombre y otro código | El cargue se cancela por conflicto de identidad |
 
-En `cotizaciones_crud/database/agora_cotizaciones.sql` se identifica
-el campo:
+Ejecución en pruebas (2026-12-19 21:20): tipo 250, ids 8473 a 8475, verificación `OK`; el resto de Parámetros no cambió.
 
-`cotizaciones.solicitud_cotizacion.medio_pago_id`
+## 7. Pendiente
 
-El comentario del DDL establece que corresponde a una llave foránea
-lógica al catálogo de medios de pago que estará en Parámetros.
-
-Por tanto, se confirma la referencia funcional y técnica al catálogo,
-pero el DDL no establece su código de tipo de parámetro ni sus valores.
-
-### 7.2 Diferencia respecto a la forma de pago
-
-El mismo modelo contiene `tipo_forma_pago_id`, cuyo comentario lo
-relaciona con `parametros.tipo_forma_pago` y especifica las modalidades
-contraentrega y pagos parciales.
-
-Esta referencia es independiente de `medio_pago_id`.
-
-No se debe reutilizar `TIP_FOR_PAG_COT` como catálogo de medios de pago.
-
-### 7.3 Búsqueda en parametros_crud
-
-Se realizó una búsqueda en el repositorio `parametros_crud` de
-referencias a:
-
-- medio_pago
-- medio de pago
-- MEDIO_PAGO
-- forma de pago
-
-No se encontraron coincidencias en los archivos SQL y Go examinados.
-
-Este resultado no demuestra la inexistencia de un catálogo en otros
-repositorios o ambientes institucionales.
-
-### 7.4 Fuente funcional identificada en Issue #41
-
-El documento `docs/issue-41-cotizaciones-sql/README.md` registra
-cuatro medios mencionados en los mockups del análisis:
-
-- Tarjeta de crédito institucional.
-- Transferencia electrónica.
-- Consignación bancaria.
-- Cheque de gerencia.
-
-La misma fuente establece que estos valores están pendientes de
-confirmación y que debe verificarse la fuente institucional responsable
-y la posible reutilización de un servicio existente antes de crear
-registros.
-
-En consecuencia, estos elementos se consideran candidatos funcionales,
-no valores aprobados para inserción.
-
-### 7.5 Estado y decisiones pendientes
-
-- Referencia física `medio_pago_id`: confirmada.
-- Catálogo institucional equivalente: no identificado.
-- Código del tipo de parámetro: pendiente.
-- Valores definitivos: pendientes de aprobación.
-- Correspondencia entre propuestas V1 y V2: pendiente de reconciliación.
-- Necesidad de crear un catálogo nuevo: pendiente de decisión.
-
-No se implementan operaciones INSERT ni ROLLBACK hasta resolver
-la fuente institucional y la definición funcional.
-
-## 8. Conclusión actualizada
-
-El modelo físico confirma que Cotizaciones requiere una referencia
-lógica al catálogo de medios de pago en Parámetros. Sin embargo,
-la investigación realizada no permite identificar todavía un catálogo
-institucional reutilizable ni aprobar los cuatro valores mencionados
-en los mockups.
-
-La implementación SQL permanece pendiente de validación funcional
-e institucional.
+- Ejecutar los scripts en producción.
+- Reemplazar `MPA` por `MED_PAG_COT` en el MF (paso 4 del asistente).
+- Al migrar los datos, verificar en producción los nombres de los ids 1, 2 y 7 de `core.medio_pago`; se tomaron de pruebas.

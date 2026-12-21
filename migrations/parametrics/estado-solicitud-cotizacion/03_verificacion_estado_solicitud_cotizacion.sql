@@ -1,86 +1,57 @@
 SET client_encoding TO 'UTF8';
--- ========================================================================
--- Depuración #82 (2026-12-09). Solo se agregaron líneas; el contenido original queda intacto.
--- D6: se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen según la terminal.
--- ========================================================================
-
 -- =============================================================================
 -- Script   : 03_verificacion_estado_solicitud_cotizacion.sql
--- Esperado : 9 valores únicos en el catálogo Estado de solicitud de cotización.
+-- Issue    : #91 - Verifica el resultado del cargue. Solo lectura.
+-- Catálogo : Estado de solicitud de cotización (EST_SOL_COT)
+-- Esperado : 13 estados OK. ABIERTA y CERRADA inactivos, o inexistentes si el
+--            catálogo se creó desde cero.
 -- =============================================================================
 
--- 1. Valores encontrados, orden, código y estado activo.
-SELECT a.nombre AS area,
-       t.nombre AS tipo_parametro,
-       p.id AS parametro_id,
-       p.nombre AS parametro,
-       p.codigo_abreviacion,
-       p.numero_orden,
-       p.activo
-FROM parametros.parametro p
-JOIN parametros.tipo_parametro t ON t.id = p.tipo_parametro_id
-JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
-WHERE a.nombre = 'Gestión de Cotizaciones'
-  AND t.codigo_abreviacion = 'EST_SOL_COT'
-ORDER BY p.numero_orden;
-
--- 2. Comparación uno a uno entre los códigos esperados y los encontrados.
-WITH esperados(codigo_abreviacion, nombre, numero_orden) AS (
-  VALUES
-    ('BORRADOR', 'Borrador', 1),
-    ('PUBLICADA', 'Publicada', 2),
-    ('ABIERTA', 'Abierta', 3),
-    ('CERRADA', 'Cerrada', 4),
-    ('EN_EVALUACION', 'En evaluación', 5),
-    ('SELECCIONADA', 'Seleccionada', 6),
-    ('VALIDADA', 'Validada', 7),
-    ('DESIERTA', 'Desierta', 8),
-    ('CANCELADA', 'Cancelada', 9)
+-- 1. Comparación de cada estado esperado. Las 13 filas deben decir OK.
+WITH esperados(orden, codigo, nombre) AS (VALUES
+    (1,  'BORRADOR_COT',         'Borrador'),
+    (2,  'ENVIADA_PROV_COT',     'Enviada a proveedores'),
+    (3,  'MODIFICANDO_SOL_COT',  'Modificando solicitud'),
+    (4,  'EN_REVISION_ORD_COT',  'En revisión del ordenador'),
+    (5,  'MODIF_RECHAZADA_COT',  'Modificación rechazada'),
+    (6,  'ENVIADA_PROV_MOD_COT', 'Enviada a proveedores con modificaciones'),
+    (7,  'EN_EVALUACION_COT',    'En evaluación'),
+    (8,  'APROBACION_ORD_COT',   'Aprobación del ordenador'),
+    (9,  'ADJUDICADA_COT',       'Adjudicada'),
+    (10, 'OBS_ADJUDICACION_COT', 'Observaciones a la adjudicación'),
+    (11, 'ADJUDICADA_CONF_COT',  'Adjudicación confirmada'),
+    (12, 'DESIERTA_COT',         'Desierta'),
+    (13, 'CANCELADA_COT',        'Cancelada')
+), catalogo AS (
+    SELECT p.* FROM parametros.parametro p
+    JOIN parametros.tipo_parametro t ON t.id = p.tipo_parametro_id
+    JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
+    WHERE a.codigo_abreviacion = 'COTIZACIONES' AND t.codigo_abreviacion = 'EST_SOL_COT'
 )
-SELECT e.codigo_abreviacion,
-       e.nombre AS nombre_esperado,
-       e.numero_orden AS orden_esperado,
-       p.nombre AS nombre_encontrado,
-       p.numero_orden AS orden_encontrado,
-       CASE WHEN p.id IS NULL THEN 'FALTA'
-            WHEN p.nombre <> e.nombre THEN 'NOMBRE_DISTINTO'
-            WHEN p.numero_orden <> e.numero_orden THEN 'ORDEN_DISTINTO'
-            WHEN NOT p.activo THEN 'INACTIVO'
+SELECT e.orden, e.codigo, e.nombre, c.id, c.activo,
+       CASE WHEN c.id IS NULL THEN 'FALTA'
+            WHEN c.nombre IS DISTINCT FROM e.nombre THEN 'NOMBRE_DISTINTO'
+            WHEN c.numero_orden IS DISTINCT FROM e.orden THEN 'ORDEN_DISTINTO'
+            WHEN NOT c.activo THEN 'INACTIVO'
             ELSE 'OK' END AS resultado
-FROM esperados e
-LEFT JOIN parametros.area_tipo a ON a.nombre = 'Gestión de Cotizaciones'
-LEFT JOIN parametros.tipo_parametro t
-  ON t.area_tipo_id = a.id AND t.codigo_abreviacion = 'EST_SOL_COT'
-LEFT JOIN parametros.parametro p
-  ON p.tipo_parametro_id = t.id AND p.codigo_abreviacion = e.codigo_abreviacion
-ORDER BY e.numero_orden;
+FROM esperados e LEFT JOIN catalogo c ON c.codigo_abreviacion = e.codigo
+ORDER BY e.orden;
 
--- 3. Conteo esperado: 9 parámetros. El resultado debe coincidir.
-SELECT COUNT(*) AS cantidad_encontrada,
-       9 AS cantidad_esperada,
-       CASE WHEN COUNT(*) = 9 THEN 'OK' ELSE 'REVISAR' END AS resultado
+-- 2. Contenido completo del catálogo.
+SELECT p.id, p.codigo_abreviacion, p.nombre, p.numero_orden, p.activo, p.descripcion,
+       p.fecha_creacion, p.fecha_modificacion
 FROM parametros.parametro p
 JOIN parametros.tipo_parametro t ON t.id = p.tipo_parametro_id
 JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
-WHERE a.nombre = 'Gestión de Cotizaciones'
-  AND t.codigo_abreviacion = 'EST_SOL_COT'
-  AND p.codigo_abreviacion IN ('BORRADOR', 'PUBLICADA', 'ABIERTA', 'CERRADA', 'EN_EVALUACION', 'SELECCIONADA', 'VALIDADA', 'DESIERTA', 'CANCELADA');
+WHERE a.codigo_abreviacion = 'COTIZACIONES' AND t.codigo_abreviacion = 'EST_SOL_COT'
+ORDER BY p.activo DESC, p.numero_orden, p.id;
 
--- 4. Duplicados por código o por nombre dentro del tipo (esperado: 0 filas).
-SELECT 'CODIGO' AS criterio, p.codigo_abreviacion AS valor, COUNT(*) AS repeticiones
+-- 3. Resumen: 13 activos, 2 inactivos (0 si se creó desde cero), 0 repetidos.
+SELECT COUNT(*) FILTER (WHERE p.activo) AS activos,
+       COUNT(*) FILTER (WHERE NOT p.activo) AS inactivos,
+       COUNT(*) - COUNT(DISTINCT p.codigo_abreviacion) AS codigos_repetidos,
+       COUNT(*) - COUNT(DISTINCT p.nombre) AS nombres_repetidos
 FROM parametros.parametro p
 JOIN parametros.tipo_parametro t ON t.id = p.tipo_parametro_id
 JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
-WHERE a.nombre = 'Gestión de Cotizaciones'
-  AND t.codigo_abreviacion = 'EST_SOL_COT'
-GROUP BY p.codigo_abreviacion
-HAVING COUNT(*) > 1
-UNION ALL
-SELECT 'NOMBRE' AS criterio, p.nombre AS valor, COUNT(*) AS repeticiones
-FROM parametros.parametro p
-JOIN parametros.tipo_parametro t ON t.id = p.tipo_parametro_id
-JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
-WHERE a.nombre = 'Gestión de Cotizaciones'
-  AND t.codigo_abreviacion = 'EST_SOL_COT'
-GROUP BY p.nombre
-HAVING COUNT(*) > 1;
+WHERE a.codigo_abreviacion = 'COTIZACIONES' AND t.codigo_abreviacion = 'EST_SOL_COT';

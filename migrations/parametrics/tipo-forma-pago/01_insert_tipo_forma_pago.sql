@@ -12,6 +12,8 @@ SET client_encoding TO 'UTF8';
 -- Motor    : PostgreSQL | Esquema: parametros
 -- Orden    : area_tipo -> tipo_parametro -> parametro
 -- Idempotente: sí; identifica registros mediante códigos de abreviación.
+-- Issue #91: corrige la descripción de CONTRAENTREGA (paso 4), también
+--   donde el valor ya estaba cargado. Su id no cambia.
 -- =============================================================================
 BEGIN;
 
@@ -126,7 +128,7 @@ SELECT v.nombre,
        t.id,
        NULL
 FROM (VALUES
-    ('CONTRAENTREGA', 'Contraentrega', 'Pago contra entrega; no requiere condición ni porcentaje.', 1),
+    ('CONTRAENTREGA', 'Contraentrega', 'Pago único del 100 % del valor pactado contra la condición de entrega.', 1),
     ('PAGOS_PARCIALES', 'Pagos parciales', 'Pago mediante varias condiciones o hitos parciales.', 2)
 ) AS v(codigo_abreviacion, nombre, descripcion, numero_orden)
 JOIN parametros.area_tipo a ON a.nombre = 'Gestión de Cotizaciones'
@@ -137,6 +139,25 @@ WHERE NOT EXISTS (
     SELECT 1 FROM parametros.parametro p
     WHERE p.tipo_parametro_id = t.id
       AND (p.codigo_abreviacion = v.codigo_abreviacion OR p.nombre = v.nombre)
-);
+)
+-- Los ids se asignan en el orden del catálogo.
+ORDER BY v.numero_orden;
+
+
+-- 4. Issue #91: descripción aprobada de CONTRAENTREGA. Aplica donde el valor ya
+-- existía con la descripción anterior; conserva el id y la marca de origen.
+UPDATE parametros.parametro p
+SET descripcion = 'Pago único del 100 % del valor pactado contra la condición de entrega. [Semilla: issue #41]',
+    fecha_modificacion = CURRENT_TIMESTAMP
+FROM parametros.tipo_parametro t
+JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
+WHERE p.tipo_parametro_id = t.id
+  AND a.nombre = 'Gestión de Cotizaciones'
+  AND a.codigo_abreviacion = 'COTIZACIONES'
+  AND t.codigo_abreviacion = 'TIP_FOR_PAG_COT'
+  AND p.codigo_abreviacion = 'CONTRAENTREGA'
+  AND p.nombre = 'Contraentrega'
+  AND strpos(COALESCE(p.descripcion, ''), '[Semilla: issue #41]') > 0
+  AND p.descripcion IS DISTINCT FROM 'Pago único del 100 % del valor pactado contra la condición de entrega. [Semilla: issue #41]';
 
 COMMIT;

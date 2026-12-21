@@ -6,7 +6,9 @@ SET client_encoding TO 'UTF8';
 
 -- =============================================================================
 -- Script   : 03_verificacion_tipo_documento_cotizaciones.sql
--- Esperado : 6 valores únicos en el catálogo Tipo de documento de Cotizaciones.
+-- Esperado : DOC_INFOR, DOC_REQ y DOC_COMP activos (issue #91). ESTUDIOS_PREVIOS,
+--            ANEXO_TECNICO y CDP inactivos donde existían (pruebas) o ausentes
+--            donde el catálogo se crea desde cero (producción).
 -- =============================================================================
 
 -- 1. Valores encontrados, orden, código y estado activo.
@@ -24,15 +26,12 @@ WHERE a.nombre = 'Gestión de Cotizaciones'
   AND t.codigo_abreviacion = 'TIP_DOC_COT'
 ORDER BY p.numero_orden;
 
--- 2. Comparación uno a uno entre los códigos esperados y los encontrados.
+-- 2. Tipos vigentes: comparación uno a uno (esperado: 3 filas OK).
 WITH esperados(codigo_abreviacion, nombre, numero_orden) AS (
   VALUES
-    ('ESTUDIOS_PREVIOS', 'Estudios previos', 1),
-    ('ANEXO_TECNICO', 'Anexo técnico', 2),
-    ('CDP', 'Certificado de disponibilidad presupuestal (CDP)', 3),
-    ('DOC_INFOR', 'DOCUMENTACIÓN INFORMATIVA', 4),
-    ('DOC_REQ', 'DOCUMENTACIÓN REQUERIDA', 5),
-    ('DOC_COMP', 'DOCUMENTACIÓN COMPLEMENTARIA', 6)
+    ('DOC_INFOR', 'Documentación informativa', 4),
+    ('DOC_REQ', 'Documentación requerida', 5),
+    ('DOC_COMP', 'Documentación complementaria', 6)
 )
 SELECT e.codigo_abreviacion,
        e.nombre AS nombre_esperado,
@@ -52,16 +51,40 @@ LEFT JOIN parametros.parametro p
   ON p.tipo_parametro_id = t.id AND p.codigo_abreviacion = e.codigo_abreviacion
 ORDER BY e.numero_orden;
 
--- 3. Conteo esperado: 3 parámetros dentro del alcance de solicitud/publicación.
-SELECT COUNT(*) AS cantidad_encontrada,
-       6 AS cantidad_esperada,
-       CASE WHEN COUNT(*) = 6 THEN 'OK' ELSE 'REVISAR' END AS resultado
+-- 3. Tipos fijos de la primera versión (issue #91): deben estar inactivos y
+--    marcados, o no existir (esperado: 3 filas OK).
+WITH retirados(codigo_abreviacion, nombre) AS (
+  VALUES
+    ('ESTUDIOS_PREVIOS', 'Estudios previos'),
+    ('ANEXO_TECNICO', 'Anexo técnico'),
+    ('CDP', 'Certificado de disponibilidad presupuestal (CDP)')
+)
+SELECT r.codigo_abreviacion,
+       p.id,
+       p.activo,
+       CASE WHEN p.id IS NULL THEN 'OK (no existe)'
+            WHEN NOT p.activo
+                 AND strpos(COALESCE(p.descripcion, ''), '[Inactivado: issue #91]') > 0
+                 THEN 'OK (inactivo)'
+            ELSE 'REVISAR' END AS resultado
+FROM retirados r
+LEFT JOIN parametros.area_tipo a ON a.nombre = 'Gestión de Cotizaciones'
+LEFT JOIN parametros.tipo_parametro t
+  ON t.area_tipo_id = a.id AND t.codigo_abreviacion = 'TIP_DOC_COT'
+LEFT JOIN parametros.parametro p
+  ON p.tipo_parametro_id = t.id AND p.codigo_abreviacion = r.codigo_abreviacion
+ORDER BY r.codigo_abreviacion;
+
+-- 3b. Conteo de activos (esperado: 3, OK).
+SELECT COUNT(*) AS activos,
+       3 AS esperados,
+       CASE WHEN COUNT(*) = 3 THEN 'OK' ELSE 'REVISAR' END AS resultado
 FROM parametros.parametro p
 JOIN parametros.tipo_parametro t ON t.id = p.tipo_parametro_id
 JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
 WHERE a.nombre = 'Gestión de Cotizaciones'
   AND t.codigo_abreviacion = 'TIP_DOC_COT'
-  AND p.codigo_abreviacion IN ('ESTUDIOS_PREVIOS', 'ANEXO_TECNICO', 'CDP', 'DOC_INFOR', 'DOC_REQ', 'DOC_COMP');
+  AND p.activo;
 
 -- 4. Documentos de etapas posteriores: no deben cargarse en este catálogo en este alcance.
 SELECT p.codigo_abreviacion, p.nombre

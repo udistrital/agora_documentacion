@@ -1,6 +1,85 @@
-# Estados de solicitud de cotización — Issue #86
+# Estados de solicitud de cotización (`EST_SOL_COT`) - Issue #91
 
-## 1. Referencia del modelo
+Catálogo de 13 estados según la máquina de estados aprobada (versión del 16 de
+diciembre de 2026). Códigos, nombres y descripciones validados por el equipo
+(Issue #91). Reemplaza los nueve estados de las Issues #41 y #86, cuyos scripts
+quedan en el historial de git.
+
+| Ambiente | Estado |
+|---|---|
+| Pruebas | Ejecutado el 2026-12-16 |
+| Producción | No ejecutado. El catálogo no existe allí |
+
+## Estados
+
+Los ids corresponden solo a pruebas. En otro ambiente los asigna la secuencia.
+
+| Orden | Código | Nombre | Id en pruebas | Acción en pruebas |
+|---:|---|---|---:|---|
+| 1 | `BORRADOR_COT` | Borrador | 8194 | Actualizado, antes `BORRADOR` |
+| 2 | `ENVIADA_PROV_COT` | Enviada a proveedores | 8195 | Actualizado, antes `PUBLICADA` |
+| 3 | `MODIFICANDO_SOL_COT` | Modificando solicitud | 8461 | Creado |
+| 4 | `EN_REVISION_ORD_COT` | En revisión del ordenador | 8462 | Creado |
+| 5 | `MODIF_RECHAZADA_COT` | Modificación rechazada | 8463 | Creado |
+| 6 | `ENVIADA_PROV_MOD_COT` | Enviada a proveedores con modificaciones | 8464 | Creado |
+| 7 | `EN_EVALUACION_COT` | En evaluación | 8198 | Actualizado, antes `EN_EVALUACION` |
+| 8 | `APROBACION_ORD_COT` | Aprobación del ordenador | 8199 | Actualizado, antes `SELECCIONADA` |
+| 9 | `ADJUDICADA_COT` | Adjudicada | 8200 | Actualizado, antes `VALIDADA` |
+| 10 | `OBS_ADJUDICACION_COT` | Observaciones a la adjudicación | 8465 | Creado |
+| 11 | `ADJUDICADA_CONF_COT` | Adjudicación confirmada | 8466 | Creado |
+| 12 | `DESIERTA_COT` | Desierta | 8201 | Actualizado, antes `DESIERTA` |
+| 13 | `CANCELADA_COT` | Cancelada | 8202 | Actualizado, antes `CANCELADA` |
+| | `ABIERTA` | Abierta | 8196 | Inactivado |
+| | `CERRADA` | Cerrada | 8197 | Inactivado |
+
+## Scripts
+
+| Archivo | Qué hace |
+|---|---|
+| `01_insert_estado_solicitud_cotizacion.sql` | Con los nueve estados anteriores: actualiza 7, crea 6 e inactiva 2. Sin el catálogo: crea el área, el tipo y los 13 estados |
+| `02_rollback_estado_solicitud_cotizacion.sql` | Restaura los nueve estados anteriores con su id y elimina los creados. Conserva el área compartida |
+| `03_verificacion_estado_solicitud_cotizacion.sql` | Solo lectura. Las 13 filas deben decir `OK` |
+
+- La base no impide códigos repetidos: el insert lo comprueba y, ante algo
+  inesperado, se detiene sin cambiar nada.
+- `codigo_abreviacion` admite 20 caracteres.
+- La marca al final de la descripción indica el origen y la usa el rollback:
+  `[Semilla: issue #41]` en los actualizados y `[Semilla: issue #91]` en los creados.
+
+## Resultado en pruebas (2026-12-16)
+
+6 creados, 7 actualizados y 2 inactivados. La verificación dio `OK` en los 13
+estados, sin códigos ni nombres repetidos. Los demás registros de `parametro`
+no cambiaron.
+
+Antes se probó en bases locales desechables (PostgreSQL 17):
+
+| Escenario | Resultado |
+|---|---|
+| Copia con los nueve estados | 6 creados, 7 actualizados, 2 inactivados |
+| Sin catálogo | 13 creados |
+| Segunda ejecución, en ambos casos | 0 cambios |
+| Rollback en la copia | Contenido e ids iguales a los iniciales; solo cambia `fecha_modificacion` |
+| Rollback sin catálogo previo | Elimina los 13 estados y el tipo; conserva el área |
+| Nombre alterado, código duplicado o estado activo ajeno | El insert se cancela sin cambios |
+| Rollback con un parámetro hijo en un estado creado | Se cancela sin cambios |
+
+## Antes de ejecutar en otro ambiente o revertir
+
+- `cotizaciones_mid` y `gestion_cotizaciones_mf` buscan los estados por código:
+  deben usar los códigos `_COT`.
+- El rollback solo revisa dependencias dentro de `parametros`. Cotizaciones
+  guarda estos ids en otra base, sin llave foránea. Antes de revertir,
+  confirmar allí que no se usen los seis estados creados:
+
+```sql
+SELECT COUNT(*) FROM cotizaciones.hist_mst_solicitud_cotizacion
+WHERE estado_id IN (<ids de los estados creados>);
+SELECT COUNT(*) FROM cotizaciones.hist_mst_solicitud_cotizacion_estado_hist
+WHERE estado_hist_id IN (<ids de los estados creados>);
+```
+
+## Referencia del modelo
 
 El modelo extendido de la Issue #73 define el campo:
 
@@ -8,228 +87,26 @@ El modelo extendido de la Issue #73 define el campo:
 
 La referencia apunta a `parametros.parametro.id`.
 
-## 2. Fuente de los scripts
-
-Los scripts de este paquete se derivan de los entregables de la Issue #41:
-
-- `docs/estado-solicitud-cotizacion/01_insert_estado_solicitud_cotizacion.sql`
-- `docs/estado-solicitud-cotizacion/02_rollback_estado_solicitud_cotizacion.sql`
-- `docs/estado-solicitud-cotizacion/03_verificacion_estado_solicitud_cotizacion.sql`
-
-Se incorporaron ajustes para la Issue #86:
-
-- Validaciones preventivas de identidad y duplicidad.
-- Controles de trazabilidad mediante marcas de procedencia.
-- Comprobaciones de dependencias en el rollback.
-- Ajustes en las descripciones para respetar el límite de `varchar(100)`.
-
-Por tanto, los scripts no son copias idénticas de los originales.
-
-## 3. Catálogo propuesto
-
-- Código del tipo: `EST_SOL_COT`.
-- Área: `COTIZACIONES`.
-- Nombre: Estado de solicitud de cotización.
-
-Los nueve valores incluidos son:
-
-| Código | Estado | Orden |
-|---|---|---:|
-| `BORRADOR` | Borrador | 1 |
-| `PUBLICADA` | Publicada | 2 |
-| `ABIERTA` | Abierta | 3 |
-| `CERRADA` | Cerrada | 4 |
-| `EN_EVALUACION` | En evaluación | 5 |
-| `SELECCIONADA` | Seleccionada | 6 |
-| `VALIDADA` | Validada | 7 |
-| `DESIERTA` | Desierta | 8 |
-| `CANCELADA` | Cancelada | 9 |
-
-Estos valores son una propuesta heredada de la Issue #41 y permanecen pendientes de aprobación funcional. No deben considerarse una definición institucional definitiva.
-
-## 4. Archivos del paquete
-
-- `01_insert.sql`: inserción idempotente de los valores propuestos.
-- `02_rollback.sql`: reversión controlada de los registros identificados con la marca de semilla.
-- `03_verification.sql`: verificación de los nueve valores esperados, su estado y posibles duplicados.
-
-## 5. Estado de validación local
-
-### 5.1 Ambiente de pruebas
-
-Las pruebas se realizaron sobre la base local:
-
-- Base de datos: `parametros_issue41_test`.
-- Motor: PostgreSQL 18.6 (Postgres.app).
-- Esquema: `parametros`.
-
-Se identificó el área `COTIZACIONES` previamente existente:
-
-- ID local: 13.
-- Nombre: Gestión de Cotizaciones.
-- Código: `COTIZACIONES`.
-
-Antes de la prueba no existía el tipo `EST_SOL_COT` ni sus nueve parámetros.
-
-Los identificadores generados durante las pruebas son propios de la base local y no deben trasladarse a otros ambientes.
-
-### 5.2 Revisión estática
-
-Se revisaron los tres scripts:
-
-- `01_insert.sql`: validación de identidad, detección de colisiones e inserción idempotente de valores faltantes.
-- `02_rollback.sql`: validación de identidad y dependencias, conservación de registros preexistentes y eliminación selectiva de registros marcados como semillas de Issue #86.
-- `03_verification.sql`: comprobación de identidad, parámetros esperados, estados, órdenes, registros adicionales y duplicados.
-
-Se ajustó el rollback para conservar tipos y parámetros preexistentes sin marca de semilla.
-
-También se modificó el verificador para distinguir parámetros creados por Issue #86 de parámetros preexistentes.
-
-### 5.3 Verificación inicial
-
-Se ejecutó `03_verification.sql` antes de la prueba de inserción.
-
-Resultados:
-
-| Elemento | Resultado |
-|---|---|
-| Área `COTIZACIONES` | 1 coincidencia exacta |
-| Tipo `EST_SOL_COT` | No existía |
-| Parámetros asociados | 0 |
-| Parámetros adicionales | Ninguno |
-| Duplicados | Ninguno |
-
-Los resultados `REVISAR` y `TIPO_NO_EXISTE` correspondieron al estado inicial esperado.
-
-### 5.4 Inserción inicial
-
-Se ejecutó `01_insert.sql` dentro de una transacción de prueba controlada.
-
-Resultado:
-
-| Operación | Registros insertados |
-|---|---:|
-| Área `COTIZACIONES` | 0 |
-| Tipo `EST_SOL_COT` | 1 |
-| Parámetros | 9 |
-
-El área existente fue reutilizada.
-
-La verificación posterior confirmó:
-
-- Una coincidencia exacta para el área.
-- Una coincidencia exacta para el tipo.
-- Nueve parámetros encontrados.
-- Nueve parámetros activos.
-- Códigos, nombres y órdenes coincidentes.
-- Marca `[Semilla: issue #86 - EST_SOL_COT]` en los nueve parámetros.
-- Ningún parámetro adicional.
-- Ningún duplicado.
-
-Los nueve parámetros obtuvieron el resultado `OK_SEMILLA`.
-
-### 5.5 Segunda ejecución e idempotencia
-
-Se ejecutó nuevamente `01_insert.sql` dentro de la misma transacción.
-
-Resultado:
-
-| Operación | Registros insertados |
-|---|---:|
-| Área | 0 |
-| Tipo | 0 |
-| Parámetros | 0 |
-
-Se comprobó idempotencia secuencial: la segunda ejecución no produjo registros duplicados.
-
-No se realizó una prueba de concurrencia.
-
-### 5.6 Ejecución del rollback
-
-Se ejecutó `02_rollback.sql` dentro de la transacción controlada.
-
-Resultado:
-
-| Operación | Registros eliminados |
-|---|---:|
-| Parámetros | 9 |
-| Tipo `EST_SOL_COT` | 1 |
-| Área `COTIZACIONES` | 0 |
-
-El rollback eliminó exclusivamente los registros creados durante la prueba y conservó el área compartida.
-
-### 5.7 Verificación posterior al rollback
-
-Se ejecutó nuevamente `03_verification.sql`.
-
-Resultados:
-
-| Elemento | Resultado |
-|---|---|
-| Área `COTIZACIONES` | 1 coincidencia exacta |
-| Tipo `EST_SOL_COT` | 0 coincidencias |
-| Parámetros asociados | 0 |
-| Parámetros adicionales | Ninguno |
-| Duplicados | Ninguno |
-
-Los resultados `REVISAR` para el tipo y `TIPO_NO_EXISTE` para los parámetros fueron los esperados después de la reversión.
-
-### 5.8 Confirmación de reversión transaccional
-
-La prueba completa se ejecutó mediante un archivo SQL temporal que integró los scripts dentro de una única transacción.
-
-Al finalizar se ejecutó `ROLLBACK` de PostgreSQL.
-
-La salida confirmó:
-
-- Primera inserción: 1 tipo y 9 parámetros.
-- Segunda inserción: 0 registros nuevos.
-- Rollback del catálogo: 9 parámetros y 1 tipo eliminados.
-- Área compartida: conservada.
-- Transacción de prueba: revertida sin persistir cambios.
-
-Los identificadores generados durante la prueba no constituyen datos persistentes.
-
-### 5.9 Alcance y limitaciones
-
-La prueba valida el escenario de creación del catálogo desde cero, reutilizando un área preexistente.
-
-Todavía no se ha probado:
-
-- Reutilización de un tipo preexistente.
-- Conservación de parámetros preexistentes sin marca de semilla.
-- Protección ante dependencias reales durante el rollback.
-- Ejecuciones concurrentes.
-- Compatibilidad en ambientes institucionales.
-
-Los nueve estados continúan pendientes de aprobación funcional.
-
-## 6. Conclusión técnica
-
-El paquete cuenta con los tres scripts SQL y su documentación.
-
-La revisión estática y las pruebas transaccionales locales permitieron comprobar:
-
-- Identificación y reutilización del área institucional existente.
-- Creación del tipo y sus nueve parámetros.
-- Idempotencia ante una segunda ejecución consecutiva.
-- Verificación de códigos, nombres, orden, estado y marcas de procedencia.
-- Eliminación selectiva de los registros creados durante la prueba.
-- Conservación del área compartida.
-- Reversión completa de los cambios de prueba mediante `ROLLBACK`.
-
-Los resultados validan el escenario de creación del catálogo desde cero. No representan una certificación de compatibilidad con ambientes institucionales ni cubren todos los escenarios de reutilización y concurrencia.
-
-## 7. Pendientes y restricciones
-
-- Confirmar la aprobación funcional de los nueve estados.
-- Contrastar códigos y descripciones con el catálogo institucional.
-- Validar las transiciones y reglas de negocio de la Issue #34.
-- Probar la reutilización de tipos y parámetros preexistentes sin marca de semilla.
-- Validar el comportamiento del rollback cuando existan dependencias reales.
-- Evaluar posibles condiciones de concurrencia.
-- Validar los registros existentes y sus dependencias antes de cualquier ejecución en ambientes compartidos.
-- No trasladar identificadores locales a otros ambientes.
-- No ejecutar scripts en ambientes institucionales sin autorización y validación previa.
-
-La validación local realizada no sustituye la aprobación funcional ni las pruebas de integración en los ambientes correspondientes.
+### Historial de estados (`estado_hist_id`)
+
+El historial de estados de la solicitud no tiene catálogo propio: usa este
+mismo catálogo. Por eso se eliminó el paquete `estados-historial-solicitud/`
+de la Issue #86, que tenía tres plantillas sin implementar y un README que
+dejaba abierta esa pregunta. Su contenido queda en el historial de `main`.
+
+Sustento:
+
+- `cotizaciones_crud` (`develop`, `database/agora_cotizaciones.sql`): la
+  tabla `hist_mst_solicitud_cotizacion_estado_hist` guarda
+  `responsable_tercero_id`, `justificacion` y `estado_hist_id`, obligatorios.
+- `cotizaciones_mid` (`feature/96-documentos-requeridos`,
+  `services/solicitud.go`): al crear la solicitud registra en
+  `EstadoHistId` el id del estado Borrador resuelto en `EST_SOL_COT`.
+- Issue #111 (comentarios del 14 y 15 de diciembre): cada cambio de estado
+  actualiza `estado_id` de la versión vigente y agrega un registro al
+  historial con el estado nuevo, tomado de `EST_SOL_COT`.
+- Issue #32 (c6, c8 y c11): "Historial de estados de la solicitud. Una fila
+  por cambio de estado", con el estado en Parámetros.
+
+`estado_id` es el estado vigente de la versión; `estado_hist_id` guarda cada
+cambio. Ambos usan los mismos ids.
