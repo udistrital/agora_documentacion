@@ -8,7 +8,7 @@
 -- Resultado esperado:
 --   1. Solo el área Unidades de Medida.
 --   2. 0 filas: no existe ninguno de los tipos que crean los scripts.
---   3. Tipos 5 a 10 en Unidades de Medida (L, M, T, C, V y S).
+--   3. Tipos 5 a 10 en Unidades de Medida (L, M, T, C, V y S), sin U_COMERCIO.
 --   4. 0 filas marcadas en las 3 tablas.
 --   5. Las 3 secuencias en OK.
 -- Si algo difiere, no ejecutar los scripts hasta revisarlo.
@@ -30,13 +30,13 @@ WHERE nombre IN ('Gestión de Cotizaciones', 'Información Tributaria', 'SNIES',
    OR codigo_abreviacion IN ('COTIZACIONES', 'IT', 'SNIES', 'UM')
 ORDER BY id;
 
-\echo === 2. Tipos que crean los scripts, en cualquier área (se esperan 0 filas)
+\echo === 2. Tipos que crean o inactivan los scripts, en cualquier área (se esperan 0 filas)
 SELECT t.id, t.codigo_abreviacion, t.nombre, a.nombre AS area, t.activo
 FROM parametros.tipo_parametro t
 LEFT JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
 WHERE t.codigo_abreviacion IN (
         'TIP_NEC_COT', 'EST_SOL_COT', 'TIP_FOR_PAG_COT', 'MED_PAG_COT', 'RES_DEC_COT',
-        'UND_EJEC_COT', 'CLAS_REQ_DOC_COT', 'TIP_DOC_COT', 'CIIU', 'U_COMERCIO',
+        'UND_EJEC_COT', 'CLAS_REQ_DOC_COT', 'TIP_DOC_COT', 'CIIU', 'UND_MED_COT', 'U_COMERCIO',
         'AGRO_VET_AFINES', 'BELLAS_ARTES', 'CIENCIAS_EDUCACIÓN', 'CIENCIAS_SALUD',
         'CIENCIAS_HUMANAS', 'ECONO_ADMIN_AFINES', 'ING_ARQ_AFINES', 'MAT_NATURALES')
    OR t.nombre IN ('Actividades Económicas (CIIU)', 'UNIDAD DE COMERCIALIZACIÓN')
