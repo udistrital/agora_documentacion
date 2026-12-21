@@ -16,7 +16,7 @@ Catálogo de la respuesta del solicitante a la cotización de cada proveedor, en
 | 2 | RECHAZADO | 774.899 |
 | 3 | RECOTIZAR | 0 |
 
-Fuente: `validacion/issue_91/consultas/03_v1_produccion.txt`, 7.1 y 7.2. `RECOTIZAR` no tiene registros y no aparece en el modelo propuesto (#32) ni en el MF, por eso no se incluye. En V1 se volvía a cotizar modificando la solicitud; V2 conserva ese camino con el estado `ENVIADA_PROV_MOD_COT`. El análisis completo está en `validacion/issue_91/paquete_07_resultado_decision.md`.
+Fuente: consulta de solo lectura a V1 en producción (2026-12-17), conteo de decisiones por resultado. `RECOTIZAR` no tiene registros y no aparece en el modelo propuesto (#32) ni en el MF, por eso no se incluye. En V1 se volvía a cotizar modificando la solicitud; V2 conserva ese camino con el estado `ENVIADA_PROV_MOD_COT`. La decisión está registrada en el [comentario de paquetes de la #91](https://github.com/udistrital/agora_documentacion/issues/91#issuecomment-7828710778), paquete 7.
 
 ## 4. Valores
 
@@ -44,7 +44,20 @@ Antes del rollback en un ambiente con decisiones, confirmar en la base de Cotiza
 
 ## 6. Pruebas
 
-Ver `validacion/issue_91/paquete_07_resultado_decision.md`, sección 9.
+En una base local de PostgreSQL 17 (2026-12-17):
+
+| Caso | Resultado |
+|---|---|
+| Copia sin el área (como producción), primera ejecución | Crea 1 área, 1 tipo y 2 valores, con ids en orden |
+| Segunda ejecución | Sin cambios |
+| Verificación | `OK` en el tipo y los 2 valores; 0 adicionales; procedencia con la marca de la #91 |
+| Junto con estados, forma de pago y medio de pago | Una sola área |
+| Rollback | Borra 2 valores y el tipo; conserva el área. Una segunda ejecución avisa que no hay nada que revertir |
+| Cargue después del rollback | Vuelve a crear el tipo y los valores |
+| Rollback con un parámetro hijo | Se cancela sin borrar nada |
+| Copia de pruebas (área existente) | Crea 1 tipo y 2 valores; el resto de Parámetros no cambia; rollback limpio |
+
+Ejecución en pruebas (2026-12-19 21:33): tipo 251, ids 8476 y 8477, verificación `OK`; el resto de Parámetros no cambió.
 
 ## 7. Pendiente
 

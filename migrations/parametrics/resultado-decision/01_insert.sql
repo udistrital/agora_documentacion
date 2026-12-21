@@ -5,7 +5,7 @@ SET client_encoding TO 'UTF8';
 -- Catálogo : Resultado de la decisión (RES_DEC_COT), área COTIZACIONES
 -- Fuente   : V1, agora.resultado_cotizacion; en producción solo se usan
 --            1 APROBADO y 2 RECHAZADO; 3 RECOTIZAR sin registros
---            (validacion/issue_91/paquete_07_resultado_decision.md).
+--            (issue #91, comentario de paquetes, paquete 7).
 -- Estado   : lista aprobada por el líder técnico el 2026-12-19.
 -- Motor    : PostgreSQL | Esquema: parametros
 -- Orden    : area_tipo -> tipo_parametro -> parametro

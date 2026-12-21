@@ -4,7 +4,7 @@ SET client_encoding TO 'UTF8';
 -- Issue    : #91 - Validación y registro de catálogos de Cotizaciones
 -- Catálogo : Medio de pago (MED_PAG_COT), área COTIZACIONES
 -- Fuente   : V1, core.medio_pago; uso en producción de los ids 1, 2 y 7
---            (validacion/issue_91/paquete_05_medio_pago.md).
+--            (issue #91, comentario de paquetes, paquete 5).
 -- Estado   : lista aprobada por el líder técnico el 2026-12-19.
 -- Motor    : PostgreSQL | Esquema: parametros
 -- Orden    : area_tipo -> tipo_parametro -> parametro
