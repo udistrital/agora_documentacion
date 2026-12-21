@@ -5,7 +5,8 @@ SET client_encoding TO 'UTF8';
 -- Catálogo : Tipo de documento de Cotizaciones (TIP_DOC_COT)
 -- Seguridad: valida identidad, duplicados y dependencias antes de eliminar.
 -- Nota     : solo elimina lo marcado [Semilla: issue #41]; conserva el área.
--- Códigos  : incluye cuatro de la primera versión del cargue (#41), ya retirados.
+-- Issue #91: primero reactiva lo que el cargue inactivó ([Inactivado: issue #91]),
+--            y luego elimina lo marcado [Semilla: issue #41].
 -- ADVERTENCIA: solo revisa dependencias dentro del esquema parametros.
 --   Cotizaciones guarda estos ids sin llave foránea (otra base):
 --   documento.tipo_documento_id y documento_requerido.tipo_documento_id.
@@ -97,11 +98,7 @@ BEGIN
             ('CDP', 'Certificado de disponibilidad presupuestal (CDP)'),
             ('DOC_INFOR', 'Documentación informativa'),
             ('DOC_REQ', 'Documentación requerida'),
-            ('DOC_COMP', 'Documentación complementaria'),
-            ('COTIZACION_OFERENTE', 'Cotización propia del oferente'),
-            ('CERTIFICACION_BANCARIA', 'Certificación bancaria'),
-            ('CATALOGO_TECNICO_FABRICANTE', 'Catálogo técnico del fabricante'),
-            ('CERTIFICACION_EXPERIENCIA', 'Certificación de experiencia')
+            ('DOC_COMP', 'Documentación complementaria')
         ) AS esperados(codigo, nombre)
     LOOP
         SELECT COUNT(*)
@@ -169,7 +166,21 @@ BEGIN
     END LOOP;
 END $$;
 
--- 3. Eliminar únicamente los parámetros creados por la issue #41.
+-- 3. Issue #91: reactivar los tipos fijos que inactivó el cargue.
+UPDATE parametros.parametro p
+SET activo = TRUE,
+    descripcion = replace(p.descripcion, ' [Inactivado: issue #91]', ''),
+    fecha_modificacion = CURRENT_TIMESTAMP
+FROM parametros.tipo_parametro t, parametros.area_tipo a
+WHERE p.tipo_parametro_id = t.id
+  AND t.area_tipo_id = a.id
+  AND a.nombre = 'Gestión de Cotizaciones'
+  AND a.codigo_abreviacion = 'COTIZACIONES'
+  AND t.nombre = 'Tipo de documento de Cotizaciones'
+  AND t.codigo_abreviacion = 'TIP_DOC_COT'
+  AND strpos(COALESCE(p.descripcion, ''), '[Inactivado: issue #91]') > 0;
+
+-- 4. Eliminar únicamente los parámetros creados por la issue #41.
 -- No se eliminan parámetros preexistentes sin la marca de semilla.
 DELETE FROM parametros.parametro p
 WHERE p.tipo_parametro_id = (
@@ -191,14 +202,10 @@ AND (p.codigo_abreviacion, p.nombre) IN (
     ('CDP', 'Certificado de disponibilidad presupuestal (CDP)'),
     ('DOC_INFOR', 'Documentación informativa'),
     ('DOC_REQ', 'Documentación requerida'),
-    ('DOC_COMP', 'Documentación complementaria'),
-    ('COTIZACION_OFERENTE', 'Cotización propia del oferente'),
-    ('CERTIFICACION_BANCARIA', 'Certificación bancaria'),
-    ('CATALOGO_TECNICO_FABRICANTE', 'Catálogo técnico del fabricante'),
-    ('CERTIFICACION_EXPERIENCIA', 'Certificación de experiencia')
+    ('DOC_COMP', 'Documentación complementaria')
 );
 
--- 4. Eliminar el tipo únicamente si fue creado por la issue #41
+-- 5. Eliminar el tipo únicamente si fue creado por la issue #41
 -- y no tiene parámetros asociados.
 DELETE FROM parametros.tipo_parametro t
 USING parametros.area_tipo a
