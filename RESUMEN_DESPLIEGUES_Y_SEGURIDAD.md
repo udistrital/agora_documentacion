@@ -1,5 +1,5 @@
 # AGORA: Estado de Despliegues, CI, PRs y Alertas de Seguridad
-> *Estado generado automáticamente:* `2026-12-20 15:38:32 UTC`
+> *Estado generado automáticamente:* `2026-12-22 12:33:07 UTC`
 
 ---
 ## [agora_mid](https://github.com/udistrital/agora_mid)
@@ -30,7 +30,7 @@
 
 ## [agora_root_mf](https://github.com/udistrital/agora_root_mf)
 - **Alertas de Seguridad (Dependabot):** ❓ Error API (403)
-- **Estado de Pull Requests:** ⚠️ **1 PR(s) pendiente(s)** (1 en `develop`)
+- **Estado de Pull Requests:** ✅ Sin PRs pendientes
 
 ### Estado CI
 
@@ -40,16 +40,15 @@
 
 ### Pull Requests Pendientes por Resolver (Abiertos)
 
-| PR | Rama Origen | Rama Destino | Creado (UTC) | Autor |
-|---|---|---|---|---|
-| [#11 - feat: actualizar la URL del microfrontend «gestion-cotizaciones» en las variables de pruebas](https://github.com/udistrital/agora_root_mf/pull/11) | `feature/implementar-microfrontend-cotizaciones` | `develop` | 2026-12-17 12:26:04 UTC | @RANDRESS23 |
+✅ *Sin PRs pendientes por resolver en este repositorio.*
+
 
 
 ### Último Despliegue por Rama
 
 | Rama Destino | Fecha Merge (UTC) | Último PR Resuelto | Autor |
 |---|---|---|---|
-| `develop` | 2026-12-17 12:23:47 UTC | [#10 - feat: implementar microfrontend gestion_cotizaciones_mf](https://github.com/udistrital/agora_root_mf/pull/10) | @RANDRESS23 |
+| `develop` | 2026-12-22 02:18:08 UTC | [#11 - feat: actualizar la URL del microfrontend «gestion-cotizaciones» en las variables de pruebas](https://github.com/udistrital/agora_root_mf/pull/11) | @RANDRESS23 |
 | `release/0.0.1` | 2026-10-22 13:11:55 UTC | [#9 - feat: Adding the right clientID and callback](https://github.com/udistrital/agora_root_mf/pull/9) | @milo19980525 |
 
 ---
@@ -81,7 +80,7 @@
 
 ## [cotizaciones_crud](https://github.com/udistrital/cotizaciones_crud)
 - **Alertas de Seguridad (Dependabot):** ❓ Error API (403)
-- **Estado de Pull Requests:** ⚠️ **1 PR(s) pendiente(s)** (1 en `develop`)
+- **Estado de Pull Requests:** ✅ Sin PRs pendientes
 
 ### Estado CI
 
@@ -91,16 +90,15 @@
 
 ### Pull Requests Pendientes por Resolver (Abiertos)
 
-| PR | Rama Origen | Rama Destino | Creado (UTC) | Autor |
-|---|---|---|---|---|
-| [#9 - Feature/issue 124/estados cotizacion](https://github.com/udistrital/cotizaciones_crud/pull/9) | `feature/issue-124/estados-cotizacion` | `develop` | 2026-12-19 17:42:40 UTC | @MrPocketMonsters |
+✅ *Sin PRs pendientes por resolver en este repositorio.*
+
 
 
 ### Último Despliegue por Rama
 
 | Rama Destino | Fecha Merge (UTC) | Último PR Resuelto | Autor |
 |---|---|---|---|
-| `develop` | 2026-12-15 12:38:40 UTC | [#8 - Feature: issue 109/conservar nombre documento](https://github.com/udistrital/cotizaciones_crud/pull/8) | @ocamylog |
+| `develop` | 2026-12-22 03:21:59 UTC | [#9 - Feature/issue 124/estados cotizacion](https://github.com/udistrital/cotizaciones_crud/pull/9) | @MrPocketMonsters |
 
 ---
 
