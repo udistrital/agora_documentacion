@@ -5,7 +5,7 @@ Reemplaza los cuatro valores provisionales de la Issue #41.
 
 | Ambiente | Estado |
 |---|---|
-| Pruebas | No ejecutado. Tiene los cuatro valores de la Issue #41 |
+| Pruebas | Ejecutado el 2026-12-22: 10 creados (ids 8541 a 8550, en el orden de la tabla) y 4 inactivados (ids 8190 a 8193) |
 | Producción | No ejecutado. El catálogo no existe allí |
 
 ## Estados
