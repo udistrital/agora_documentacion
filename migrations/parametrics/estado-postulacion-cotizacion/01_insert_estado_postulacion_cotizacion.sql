@@ -1,144 +1,157 @@
 SET client_encoding TO 'UTF8';
--- ========================================================================
--- Depuración #82 (2026-12-09). Solo se agregaron líneas; el contenido original queda intacto.
--- D6: se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen según la terminal.
--- ========================================================================
-
 -- =============================================================================
 -- Script   : 01_insert_estado_postulacion_cotizacion.sql
--- Issue    : #41 - Creación de scripts SQL de los parámetros de Cotizaciones
--- Catálogo : Estado de postulación del proveedor
--- Fuente   : Issue #34, comentario de seguimiento del 16-10-2026: estados del invitado “invitado, participa, declina, sin respuesta” incluidos como supuesto para avanzar; revisar contra el diagrama adjunto.
+-- Issue    : #122 - Estados de la postulación según la máquina de estados (#118).
+-- Catálogo : Estado de postulación del proveedor (EST_POST_COT)
+-- Resultado: 10 estados activos, con códigos terminados en _POST.
+--   Con los 4 valores de la issue #41 ya cargados (pruebas): crea 10 e
+--     inactiva INVITADO, SIN_RESPUESTA, PARTICIPA y DECLINA, sin borrarlos.
+--   Sin el catálogo (producción): crea el área, el tipo y los 10 estados.
 -- Motor    : PostgreSQL | Esquema: parametros
--- Orden    : area_tipo -> tipo_parametro -> parametro
--- Idempotente: sí; identifica registros mediante códigos de abreviación.
+-- Repetible: una segunda ejecución no cambia nada.
+-- Seguridad: no fija ids. Si encuentra duplicados o datos inesperados, se
+--   detiene y revierte toda la transacción.
 -- =============================================================================
 BEGIN;
+SET LOCAL lock_timeout = '5s';
 
--- Validación preventiva de identidad del área (issue #41).
--- Detiene la transacción si el nombre y el código apuntan a filas incompatibles o duplicadas.
 DO $$
+DECLARE
+    c_marca_41  CONSTANT TEXT := '[Semilla: issue #41]';
+    c_marca_122 CONSTANT TEXT := '[Semilla: issue #122]';
+    c_inactivo  CONSTANT TEXT := '[Inactivado: issue #122]';
+    c_desc_tipo CONSTANT TEXT := 'Estados de la postulación según la máquina de estados aprobada.';
+    v_area_id  parametros.area_tipo.id%TYPE;
+    v_tipo_id  parametros.tipo_parametro.id%TYPE;
+    v_fila     parametros.parametro%ROWTYPE;
+    v_desc     TEXT;
+    v_n        INTEGER;
+    v_creados      INTEGER := 0;
+    v_actualizados INTEGER := 0;
+    v_inactivados  INTEGER := 0;
+    v RECORD;
 BEGIN
-    IF EXISTS (
-        SELECT 1
-        FROM parametros.area_tipo a
-        WHERE (a.nombre = 'Gestión de Cotizaciones' AND a.codigo_abreviacion IS DISTINCT FROM 'COTIZACIONES')
-           OR (a.codigo_abreviacion = 'COTIZACIONES' AND a.nombre IS DISTINCT FROM 'Gestión de Cotizaciones')
+    -- 1. Área: se reutiliza si existe con la identidad exacta.
+    SELECT COUNT(*) INTO v_n FROM parametros.area_tipo
+    WHERE nombre = 'Gestión de Cotizaciones' OR codigo_abreviacion = 'COTIZACIONES';
+    IF v_n > 1 THEN
+        RAISE EXCEPTION 'Hay varias filas para el área COTIZACIONES.';
+    ELSIF v_n = 0 THEN
+        INSERT INTO parametros.area_tipo
+            (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
+             fecha_creacion, fecha_modificacion)
+        VALUES ('Gestión de Cotizaciones',
+                'Catálogos exclusivos o diferenciados del módulo de Cotizaciones. ' || c_marca_41,
+                'COTIZACIONES', TRUE,
+                COALESCE((SELECT MAX(numero_orden) FROM parametros.area_tipo), 0) + 1,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    END IF;
+    SELECT id INTO v_area_id FROM parametros.area_tipo
+    WHERE nombre = 'Gestión de Cotizaciones' AND codigo_abreviacion = 'COTIZACIONES';
+    IF v_area_id IS NULL THEN
+        RAISE EXCEPTION 'El área COTIZACIONES existe con otro nombre o código.';
+    END IF;
+
+    -- 2. Tipo: se reutiliza si existe con la identidad exacta.
+    SELECT COUNT(*) INTO v_n FROM parametros.tipo_parametro
+    WHERE area_tipo_id = v_area_id
+      AND (codigo_abreviacion = 'EST_POST_COT' OR nombre = 'Estado de postulación del proveedor');
+    IF v_n > 1 THEN
+        RAISE EXCEPTION 'Hay varios tipos EST_POST_COT en el área COTIZACIONES.';
+    ELSIF v_n = 0 THEN
+        INSERT INTO parametros.tipo_parametro
+            (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
+             fecha_creacion, fecha_modificacion, area_tipo_id)
+        VALUES ('Estado de postulación del proveedor', c_desc_tipo || ' ' || c_marca_122,
+                'EST_POST_COT', TRUE,
+                COALESCE((SELECT MAX(numero_orden) FROM parametros.tipo_parametro
+                          WHERE area_tipo_id = v_area_id), 0) + 1,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, v_area_id);
+    END IF;
+    SELECT id INTO v_tipo_id FROM parametros.tipo_parametro
+    WHERE area_tipo_id = v_area_id AND activo
+      AND codigo_abreviacion = 'EST_POST_COT' AND nombre = 'Estado de postulación del proveedor';
+    IF v_tipo_id IS NULL THEN
+        RAISE EXCEPTION 'El tipo EST_POST_COT existe con otro nombre o código, o está inactivo.';
+    END IF;
+
+    -- La descripción de la issue #41 decía que los estados estaban por validar.
+    UPDATE parametros.tipo_parametro
+    SET descripcion = c_desc_tipo || ' ' || c_marca_41, fecha_modificacion = CURRENT_TIMESTAMP
+    WHERE id = v_tipo_id
+      AND strpos(COALESCE(descripcion, ''), c_marca_41) > 0
+      AND descripcion IS DISTINCT FROM c_desc_tipo || ' ' || c_marca_41;
+
+    -- 3. Estados: crea el que falta y corrige el que ya creó esta issue.
+    FOR v IN
+        SELECT * FROM (VALUES
+            (1, 'APLICANDO_POST', 'Aplicando', 'El proveedor prepara su oferta y aún no la envía. Estado inicial.'),
+            (2, 'OFERTA_ENVIADA_POST', 'Oferta enviada', 'Oferta enviada dentro del plazo de recepción.'),
+            (3, 'PEND_AJUSTE_POST', 'Pendiente de ajuste', 'La solicitud cambió. El proveedor debe ajustar o reconfirmar su oferta.'),
+            (4, 'AJUSTE_CONF_POST', 'Ajuste confirmado', 'El proveedor mantuvo o actualizó su oferta después de la modificación.'),
+            (5, 'EN_EVALUACION_POST', 'En evaluación', 'Venció el plazo de recepción y la oferta se evalúa, con o sin ajustes.'),
+            (6, 'ADJUDICADA_POST', 'Adjudicada', 'Oferta seleccionada, sujeta al plazo de observaciones.'),
+            (7, 'NO_ADJUDICADA_POST', 'No adjudicada', 'Oferta no seleccionada. Se puede observar la decisión dentro del plazo.'),
+            (8, 'ADJUDICADA_CONF_POST', 'Adjudicación confirmada', 'Adjudicación en firme para la oferta ganadora. Estado final.'),
+            (9, 'NO_ADJUDIC_CONF_POST', 'No adjudicación confirmada', 'Adjudicación en firme para otra oferta. Estado final.'),
+            (10, 'VENCIDA_POST', 'Vencida', 'Venció el plazo sin que el proveedor enviara la oferta. Estado final.')
+        ) AS e(orden, codigo, nombre, descripcion)
+        ORDER BY orden
+    LOOP
+        SELECT COUNT(*) INTO v_n FROM parametros.parametro p
+        WHERE p.tipo_parametro_id = v_tipo_id
+          AND (p.codigo_abreviacion = v.codigo OR p.nombre = v.nombre);
+
+        v_desc := v.descripcion || ' ' || c_marca_122;
+        IF v_n > 1 THEN
+            RAISE EXCEPTION 'Hay varias filas para el estado %.', v.codigo;
+        ELSIF v_n = 0 THEN
+            INSERT INTO parametros.parametro
+                (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
+                 fecha_creacion, fecha_modificacion, tipo_parametro_id, parametro_padre_id)
+            VALUES (v.nombre, v_desc, v.codigo, TRUE, v.orden,
+                    CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, v_tipo_id, NULL);
+            v_creados := v_creados + 1;
+        ELSE
+            SELECT p.* INTO v_fila FROM parametros.parametro p
+            WHERE p.tipo_parametro_id = v_tipo_id
+              AND p.codigo_abreviacion = v.codigo AND p.nombre = v.nombre
+              AND strpos(COALESCE(p.descripcion, ''), c_marca_122) > 0;
+            IF NOT FOUND THEN
+                RAISE EXCEPTION 'El estado % existe con un código, nombre u origen inesperado.', v.codigo;
+            END IF;
+            UPDATE parametros.parametro p
+            SET descripcion = v_desc, numero_orden = v.orden, activo = TRUE,
+                fecha_modificacion = CURRENT_TIMESTAMP
+            WHERE p.id = v_fila.id
+              AND (p.descripcion, p.numero_orden, p.activo)
+                  IS DISTINCT FROM (v_desc, v.orden::NUMERIC, TRUE);
+            GET DIAGNOSTICS v_n = ROW_COUNT;
+            v_actualizados := v_actualizados + v_n;
+        END IF;
+    END LOOP;
+
+    -- 4. Valores de la issue #41: se inactivan sin borrar. No se crean si faltan.
+    UPDATE parametros.parametro
+    SET activo = FALSE, descripcion = descripcion || ' ' || c_inactivo,
+        fecha_modificacion = CURRENT_TIMESTAMP
+    WHERE tipo_parametro_id = v_tipo_id AND activo
+      AND strpos(COALESCE(descripcion, ''), c_marca_41) > 0
+      AND strpos(descripcion, c_inactivo) = 0
+      AND (codigo_abreviacion, nombre) IN (('INVITADO', 'Invitado'), ('SIN_RESPUESTA', 'Sin respuesta'),
+                                         ('PARTICIPA', 'Participa'), ('DECLINA', 'Declina'));
+    GET DIAGNOSTICS v_inactivados = ROW_COUNT;
+
+    -- 5. Control final: exactamente 10 activos, todos terminados en _POST.
+    SELECT COUNT(*) INTO v_n FROM parametros.parametro WHERE tipo_parametro_id = v_tipo_id AND activo;
+    IF v_n <> 10 OR EXISTS (
+        SELECT 1 FROM parametros.parametro
+        WHERE tipo_parametro_id = v_tipo_id AND activo AND right(codigo_abreviacion, 5) IS DISTINCT FROM '_POST'
     ) THEN
-        RAISE EXCEPTION 'Conflicto de identidad para el área %, código %; revise parametros.area_tipo.',
-            'Gestión de Cotizaciones', 'COTIZACIONES';
+        RAISE EXCEPTION 'Control final: hay % estados activos o alguno no esperado; se esperaban 10.', v_n;
     END IF;
 
-    IF (
-        SELECT COUNT(*)
-        FROM parametros.area_tipo a
-        WHERE a.nombre = 'Gestión de Cotizaciones' OR a.codigo_abreviacion = 'COTIZACIONES'
-    ) > 1 THEN
-        RAISE EXCEPTION 'Hay varias filas para el área %, código %; revise parametros.area_tipo.',
-            'Gestión de Cotizaciones', 'COTIZACIONES';
-    END IF;
+    RAISE NOTICE 'EST_POST_COT: % creados, % actualizados, % inactivados.', v_creados, v_actualizados, v_inactivados;
 END $$;
-
-
--- 1. Área dedicada. Se reutiliza si ya existe por nombre o código.
-INSERT INTO parametros.area_tipo
-    (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
-     fecha_creacion, fecha_modificacion)
-SELECT 'Gestión de Cotizaciones',
-       'Catálogos exclusivos o diferenciados del módulo de Cotizaciones. [Semilla: issue #41]',
-       'COTIZACIONES',
-       TRUE,
-       COALESCE((SELECT MAX(numero_orden) FROM parametros.area_tipo), 0) + 1,
-       CURRENT_TIMESTAMP,
-       CURRENT_TIMESTAMP
-WHERE NOT EXISTS (
-    SELECT 1 FROM parametros.area_tipo a
-    WHERE a.nombre = 'Gestión de Cotizaciones' OR a.codigo_abreviacion = 'COTIZACIONES'
-);
-
--- Validación preventiva de identidad del tipo de parámetro (issue #41).
--- Permite que exista el tipo correcto; rechaza colisiones por nombre/código y duplicados.
-DO $$
-BEGIN
-    IF EXISTS (
-        SELECT 1
-        FROM parametros.tipo_parametro t
-        JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
-        WHERE a.nombre = 'Gestión de Cotizaciones'
-          AND a.codigo_abreviacion = 'COTIZACIONES'
-          AND (
-              (t.codigo_abreviacion = 'EST_POST_COT' AND t.nombre IS DISTINCT FROM 'Estado de postulación del proveedor')
-              OR
-              (t.nombre = 'Estado de postulación del proveedor' AND t.codigo_abreviacion IS DISTINCT FROM 'EST_POST_COT')
-          )
-    ) THEN
-        RAISE EXCEPTION 'Conflicto de identidad para el tipo %, código % en el área %.',
-            'Estado de postulación del proveedor', 'EST_POST_COT', 'Gestión de Cotizaciones';
-    END IF;
-
-    IF (
-        SELECT COUNT(*)
-        FROM parametros.tipo_parametro t
-        JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
-        WHERE a.nombre = 'Gestión de Cotizaciones'
-          AND a.codigo_abreviacion = 'COTIZACIONES'
-          AND (t.codigo_abreviacion = 'EST_POST_COT' OR t.nombre = 'Estado de postulación del proveedor')
-    ) > 1 THEN
-        RAISE EXCEPTION 'Hay varios tipos con el nombre % o código % en el área %.',
-            'Estado de postulación del proveedor', 'EST_POST_COT', 'Gestión de Cotizaciones';
-    END IF;
-END $$;
-
--- 2. Tipo de parámetro propio de este catálogo.
-INSERT INTO parametros.tipo_parametro
-    (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
-     fecha_creacion, fecha_modificacion, area_tipo_id)
-SELECT 'Estado de postulación del proveedor',
-       'Estados propuestos de postulación; validar con diagrama #34. [Semilla: issue #41]',
-       'EST_POST_COT',
-       TRUE,
-       COALESCE((SELECT MAX(t.numero_orden)
-                 FROM parametros.tipo_parametro t
-                 WHERE t.area_tipo_id = a.id), 0) + 1,
-       CURRENT_TIMESTAMP,
-       CURRENT_TIMESTAMP,
-       a.id
-FROM parametros.area_tipo a
-WHERE a.nombre = 'Gestión de Cotizaciones'
-  AND NOT EXISTS (
-      SELECT 1 FROM parametros.tipo_parametro t
-      WHERE t.area_tipo_id = a.id
-        AND (t.codigo_abreviacion = 'EST_POST_COT'
-             OR t.nombre = 'Estado de postulación del proveedor')
-  );
-
--- 3. Valores: solo se insertan los códigos que aún no existen en este tipo.
-INSERT INTO parametros.parametro
-    (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
-     fecha_creacion, fecha_modificacion, tipo_parametro_id, parametro_padre_id)
-SELECT v.nombre,
-       v.descripcion || ' [Semilla: issue #41]',
-       v.codigo_abreviacion,
-       TRUE,
-       v.numero_orden,
-       CURRENT_TIMESTAMP,
-       CURRENT_TIMESTAMP,
-       t.id,
-       NULL
-FROM (VALUES
-    ('INVITADO', 'Invitado', 'Proveedor convocado a la solicitud.', 1),
-    ('SIN_RESPUESTA', 'Sin respuesta', 'Proveedor invitado que aún no ha indicado si participa.', 2),
-    ('PARTICIPA', 'Participa', 'Proveedor que indicó participación en el proceso.', 3),
-    ('DECLINA', 'Declina', 'Proveedor que indicó que no participará.', 4)
-) AS v(codigo_abreviacion, nombre, descripcion, numero_orden)
-JOIN parametros.area_tipo a ON a.nombre = 'Gestión de Cotizaciones'
-JOIN parametros.tipo_parametro t
-  ON t.area_tipo_id = a.id
- AND t.codigo_abreviacion = 'EST_POST_COT'
-WHERE NOT EXISTS (
-    SELECT 1 FROM parametros.parametro p
-    WHERE p.tipo_parametro_id = t.id
-      AND (p.codigo_abreviacion = v.codigo_abreviacion OR p.nombre = v.nombre)
-);
 
 COMMIT;
