@@ -88,7 +88,8 @@ operación independiente.
 | Solicitud | Crear/guardar borrador | `mst_solicitud_cotizacion`, `hist_mst_solicitud_cotizacion`, `hist_det_solicitud_cotizacion`, `rel_hist_mst_det_solicitud_cotizacion`, `forma_pago`, actividades, núcleos y especificaciones | Parámetros (enriquecimiento), terceros, OIKOS. Necesidad y catálogos los entrega el MF. Validar IDs y campos obligatorios. Ver [historia 1](../historia_1/payloads.md). |
 | Solicitud | Actualizar borrador o proponer modificación | Mismas tablas de solicitud e históricos; `hist_mst_solicitud_cotizacion_estado_hist` para la transición | Diferenciar borrador editable de solicitud publicada; preservar campos omitidos e historial |
 | Solicitud | Abrir modificación (#107, implementada el 21 de diciembre) | `POST /v1/solicitud/modificar/{idMst}` crea `hist_mst_solicitud_cotizacion` en `BORRADOR_COT` con `RegistroActual=false` y `anterior_id` de la vigente; copia `hist_mst_solicitud_cotizacion_estado_hist` y `rel_hist_mst_det_solicitud_cotizacion` | Solo si la vigente no está en Borrador; una sola modificación abierta a la vez; compensación por borrado lógico si falla la copia. Editar un ítem compartido crea una copia `REGISTRO_MANUAL`; eliminar en una modificación inactiva solo la relación. El cargue masivo rechaza `RegistroActual=false`. Ver [decisiones y verificaciones del 21 de diciembre](../README.md). |
-| Solicitud | Listar y consultar detalle | Snapshots, detalles/relaciones, estados, pagos, segmentación, documentos e invitaciones | Filtros/paginación; el listado actual selecciona solo `RegistroActual=true`, por lo que no devuelve una modificación abierta con `RegistroActual=false`. Definir cómo encontrar/reanudarla sin alterar por accidente a los consumidores del listado vigente; ver [hallazgo del 22 de diciembre](../commentarios/verificacion/verificacion_22-12-2026-01.md). Expandir datos del servicio dueño; autorización por rol/dependencia. |
+| Solicitud | Listar versiones de solicitud (#107) | `GET /v1/solicitudes-cotizacion/listado-versiones` en Cotizaciones CRUD; el MID adapta las filas al modelo público del listado | El MID usa este endpoint especializado para seleccionar, filtrar, contar y paginar versiones. El contrato y los dos modos se detallan abajo; la integración en el MID sigue pendiente. |
+| Solicitud | Consultar detalle | Snapshots, detalles/relaciones, estados, pagos, segmentación, documentos e invitaciones | Expandir datos del servicio dueño; autorización por rol/dependencia. La ruta del editor del MF queda fuera del plan de listado #107. |
 | Publicación | Enviar/invitar proveedores (**fuera de alcance, 1 de diciembre**) | Snapshot/estado, `rel_solicitud_cotizacion_proveedor`, `notificacion` | Lógica particular de proveedores; se retoma después |
 | Proveedores objetivo | Captura CIIU/SNIES (**en alcance**). Sugerir y confirmar elegibles (**fuera de alcance**) | Lectura de actividades/núcleos de solicitud | Sin sugerencia ni lista de proveedores; no inventar IDs |
 | Oferta | Registrar/actualizar respuesta del proveedor | `mst_cotizacion`, `hist_mst_cotizacion` (con `estado_id`, catálogo externo), `hist_det_cotizacion`, `rel_hist_mst_det_cotizacion` y `hist_mst_cotizacion_estado_hist` para las transiciones de estado (CRUD del 19 de diciembre) | Autorización del proveedor, versionado, cierre, IVA/documentos y no exponer ofertas ajenas |
@@ -98,6 +99,45 @@ operación independiente.
 | Validación | Aprobar/rechazar decisión | `validacion_ordenador`, estado histórico y notificación | Rol/asignación del ordenador; impedir doble resolución; conservar trazabilidad |
 | Cargue masivo (#110) | `POST /v1/solicitud/detalle/cargue-masivo/{id}` recibe el archivo en base64, lee la plantilla de una hoja en el MID (encabezado localizado por nombre de columna) y crea los ítems de la versión en Borrador, en la misma petición. Registra el resultado en `cargue_masivo`. Sin serverless ni endpoint de fila (decisión del 16 de diciembre). | `hist_det_solicitud_cotizacion`, `rel_hist_mst_det_solicitud_cotizacion`, `cargue_masivo`, Parámetros (`U_COMERCIO`, `TIP_NEC_COT`) | `Nombre` libre no nulo, sin validación de catálogo. `Tipo` y `Unidad` por nombre en Parámetros, sin distinguir mayúsculas ni tildes, y sin espacios (decisiones del 16 de diciembre). Una versión con `RegistroActual=false` responde `409` y no lee el archivo ni crea ítems. Tope de filas por medir. |
 | Extensiones | Subsanación, estudios de mercado y gestión completa de modificaciones | **Sin tabla dedicada identificada en el DBML actual** | Acordar exclusión, CRUD/servicio dueño o cambio de modelo antes de comprometer endpoints |
+
+### Contrato del listado de versiones (#107)
+
+Las rutas públicas del MID se mantienen:
+`GET /v1/solicitudes-cotizacion/solicitante/{terceroId}` y
+`GET /v1/solicitudes-cotizacion/encargado/{terceroId}`. El MID debe consultar
+Cotizaciones CRUD por la misma ruta especializada en ambos casos:
+`GET /v1/solicitudes-cotizacion/listado-versiones`. No debe pedir el catálogo
+completo al GET genérico de `hist_mst_solicitud_cotizacion` ni seleccionar,
+deduplicar o paginar las versiones en memoria.
+
+El MID pasa al CRUD parámetros explícitos; los valores no se convierten en una
+expresión `query`:
+
+| Parámetro CRUD | Uso desde el MID |
+|---|---|
+| `modo` | `prioritaria` cuando no se especifican estados; `estados` cuando el cliente envía `estados`. |
+| `visibilidad`, `terceroId` | `solicitante` y el creador del maestro, o `encargado` y el ordenador de gasto, según la ruta pública y el tercero autenticado. |
+| `estadoModificandoId`, `estadoRevisionId` | Solo en `prioritaria`; el MID resuelve `MODIFICANDO_SOL_COT` y `EN_REVISION_ORD_COT` por código mediante Parámetros. |
+| `estados` | Solo en modo `estados`; el MID pasa sin reinterpretación los IDs numéricos positivos separados por barra vertical. No requiere resolver cada ID contra el catálogo. |
+| `vigencia`, `unidadEjecutoraId`, `tipoBienServicioId`, `busqueda` | Filtros opcionales del listado. El MID resuelve el tipo de clasificación por código y pasa su ID al CRUD. |
+| `pagina`, `tamanio` | Página base 0 y tamaño de página; el CRUD aplica orden `Id desc`, filtros y paginación al conjunto final. |
+
+En modo `prioritaria`, el CRUD elige como máximo una versión activa por
+solicitud: modificación, revisión y luego `RegistroActual=true`. Una
+inconsistencia con varias versiones activas en los estados prioritarios
+responde `409`; el MID debe traducirla a su error público de integridad, no
+devolver una lista parcial.
+
+En modo `estados`, el CRUD devuelve todas las versiones activas coincidentes.
+No se deduplica por maestro ni se agrega la versión actual como fallback; puede
+haber varias versiones de una solicitud. Por ello, `Total` y la paginación
+cuentan versiones, no solicitudes. El parámetro legado singular `estado` del
+MID deja de filtrar; un ID de `estados` válido sin coincidencias produce una
+lista vacía con `200`.
+
+El CRUD mantiene su GET genérico de versiones sin cambios. La ruta de
+navegación del editor del MF tampoco forma parte del cambio #107; sus pendientes
+se registran en el plan separado de modificación de solicitud.
 
 ### Alcance mínimo derivado de #49/#50
 
