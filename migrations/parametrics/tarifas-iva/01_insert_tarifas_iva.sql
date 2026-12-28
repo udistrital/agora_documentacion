@@ -1,11 +1,11 @@
 SET client_encoding TO 'UTF8';
 -- =============================================================================
 -- Script   : 01_insert_tarifas_iva.sql
--- Issue    : #41; ampliado en la #122 con las opciones del formulario del oferente.
+-- Issue    : #41; ampliado en la #122 con las 7 tarifas de Ágora V1.
 -- Catálogo : Tarifa de IVA (TARIFA_IVA_COT)
--- Resultado: 5 valores activos.
---   Con IVA_05 e IVA_19 ya cargados (pruebas): los conserva y crea los otros 3.
---   Sin el catálogo (producción): crea el área, el tipo y los 5 valores.
+-- Resultado: 7 valores activos.
+--   Con IVA_05 e IVA_19 ya cargados (pruebas): los conserva y crea los otros 5.
+--   Sin el catálogo (producción): crea el área, el tipo y los 7 valores.
 -- Motor    : PostgreSQL | Esquema: parametros
 -- Repetible: una segunda ejecución no cambia nada.
 -- Seguridad: no fija ids. Si encuentra duplicados o datos inesperados, se
@@ -74,9 +74,11 @@ BEGIN
         SELECT * FROM (VALUES
             (1, 'IVA_05', '5 %', 'Tarifa 5 %; aplicabilidad depende del bien o servicio.'),
             (2, 'IVA_19', '19 %', 'Tarifa 19 %; aplicabilidad depende del bien o servicio.'),
-            (3, 'IVA_00', '0 %', 'Ítem gravado con tarifa 0 %.'),
+            (3, 'IVA_00', 'Tarifa de Cero', 'Ítem con tarifa de IVA de 0 %.'),
             (4, 'IVA_EXENTO', 'Exento', 'Ítem exento de IVA.'),
-            (5, 'IVA_EXCLUIDO', 'Excluido', 'Ítem excluido de IVA.')
+            (5, 'IVA_04', '4 %', 'Tarifa 4 %; aplicabilidad depende del bien o servicio.'),
+            (6, 'IVA_10', '10 %', 'Tarifa 10 %; aplicabilidad depende del bien o servicio.'),
+            (7, 'IVA_16', '16 %', 'Tarifa 16 %; aplicabilidad depende del bien o servicio.')
         ) AS e(orden, codigo, nombre, descripcion)
         ORDER BY orden
     LOOP
@@ -103,13 +105,13 @@ BEGIN
         END IF;
     END LOOP;
 
-    -- 4. Control final: exactamente 5 activos. Los 5 esperados ya se comprobaron.
+    -- 4. Control final: exactamente 7 activos. Los 7 esperados ya se comprobaron.
     SELECT COUNT(*) INTO v_n FROM parametros.parametro WHERE tipo_parametro_id = v_tipo_id AND activo;
-    IF v_n <> 5 THEN
-        RAISE EXCEPTION 'Control final: hay % valores activos; se esperaban 5.', v_n;
+    IF v_n <> 7 THEN
+        RAISE EXCEPTION 'Control final: hay % valores activos; se esperaban 7.', v_n;
     END IF;
 
-    RAISE NOTICE 'TARIFA_IVA_COT: % creados, % conservados.', v_creados, 5 - v_creados;
+    RAISE NOTICE 'TARIFA_IVA_COT: % creados, % conservados.', v_creados, 7 - v_creados;
 END $$;
 
 COMMIT;
