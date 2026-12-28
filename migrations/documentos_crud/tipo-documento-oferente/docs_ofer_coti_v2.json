@@ -1,0 +1,14 @@
+{
+    "Nombre": "Documentos del oferente",
+    "Descripcion": "Soporte de la cotización y documentos que carga el oferente, ágora v2",
+    "CodigoAbreviacion": "DOCS_OFER_COTI_V2",
+    "Activo": true,
+    "NumeroOrden": 0,
+    "Tamano": 10,
+    "Extension": "pdf,xls,xlsx,doc,docx",
+    "Workspace": "/desarrollo/workspaces/agora/cotizaciones_v2",
+    "TipoDocumentoNuxeo": "File",
+    "DominioTipoDocumento": {
+        "Id": 18
+    }
+}

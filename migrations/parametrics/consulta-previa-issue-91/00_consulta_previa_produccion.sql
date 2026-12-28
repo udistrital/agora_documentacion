@@ -37,6 +37,7 @@ LEFT JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
 WHERE t.codigo_abreviacion IN (
         'TIP_NEC_COT', 'EST_SOL_COT', 'EST_POST_COT', 'TIP_FOR_PAG_COT', 'MED_PAG_COT', 'RES_DEC_COT',
         'UND_EJEC_COT', 'CLAS_REQ_DOC_COT', 'TIP_DOC_COT', 'CIIU', 'UND_MED_COT', 'U_COMERCIO',
+        'TARIFA_IVA_COT', 'EST_ENV_NOT_COT',
         'AGRO_VET_AFINES', 'BELLAS_ARTES', 'CIENCIAS_EDUCACIÓN', 'CIENCIAS_SALUD',
         'CIENCIAS_HUMANAS', 'ECONO_ADMIN_AFINES', 'ING_ARQ_AFINES', 'MAT_NATURALES')
    OR t.nombre IN ('Actividades Económicas (CIIU)', 'UNIDAD DE COMERCIALIZACIÓN')

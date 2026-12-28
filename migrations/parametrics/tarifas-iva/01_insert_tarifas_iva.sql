@@ -1,142 +1,115 @@
 SET client_encoding TO 'UTF8';
--- ========================================================================
--- Depuración #82 (2026-12-09). Solo se agregaron líneas; el contenido original queda intacto.
--- D6: se fija la codificación del cliente en UTF8 para que tildes y Ñ no fallen según la terminal.
--- ========================================================================
-
 -- =============================================================================
 -- Script   : 01_insert_tarifas_iva.sql
--- Issue    : #41 - Creación de scripts SQL de los parámetros de Cotizaciones
--- Catálogo : Tarifa de IVA
--- Fuente   : Issue #32, propuesta V2 (menciona 5 % y 19 %; capturas históricas muestran 16 % y 10 %). Fuente oficial contrastada: DIAN, Compilación Jurídica, Concepto 10763 de 2024, que cita las tarifas del 5 % y 19 % para los supuestos tributarios allí descritos. Confirmar con negocio la lista aplicable por tipo de bien/servicio.
+-- Issue    : #41; ampliado en la #122 con las opciones del formulario del oferente.
+-- Catálogo : Tarifa de IVA (TARIFA_IVA_COT)
+-- Resultado: 5 valores activos.
+--   Con IVA_05 e IVA_19 ya cargados (pruebas): los conserva y crea los otros 3.
+--   Sin el catálogo (producción): crea el área, el tipo y los 5 valores.
 -- Motor    : PostgreSQL | Esquema: parametros
--- Orden    : area_tipo -> tipo_parametro -> parametro
--- Idempotente: sí; identifica registros mediante códigos de abreviación.
+-- Repetible: una segunda ejecución no cambia nada.
+-- Seguridad: no fija ids. Si encuentra duplicados o datos inesperados, se
+--   detiene y revierte toda la transacción.
 -- =============================================================================
 BEGIN;
+SET LOCAL lock_timeout = '5s';
 
--- Validación preventiva de identidad del área (issue #41).
--- Detiene la transacción si el nombre y el código apuntan a filas incompatibles o duplicadas.
 DO $$
+DECLARE
+    c_marca_41  CONSTANT TEXT := '[Semilla: issue #41]';
+    c_marca_122 CONSTANT TEXT := '[Semilla: issue #122]';
+    v_area_id  parametros.area_tipo.id%TYPE;
+    v_tipo_id  parametros.tipo_parametro.id%TYPE;
+    v_n        INTEGER;
+    v_creados  INTEGER := 0;
+    v RECORD;
 BEGIN
-    IF EXISTS (
-        SELECT 1
-        FROM parametros.area_tipo a
-        WHERE (a.nombre = 'Gestión de Cotizaciones' AND a.codigo_abreviacion IS DISTINCT FROM 'COTIZACIONES')
-           OR (a.codigo_abreviacion = 'COTIZACIONES' AND a.nombre IS DISTINCT FROM 'Gestión de Cotizaciones')
-    ) THEN
-        RAISE EXCEPTION 'Conflicto de identidad para el área %, código %; revise parametros.area_tipo.',
-            'Gestión de Cotizaciones', 'COTIZACIONES';
+    -- 1. Área: se reutiliza si existe con la identidad exacta.
+    SELECT COUNT(*) INTO v_n FROM parametros.area_tipo
+    WHERE nombre = 'Gestión de Cotizaciones' OR codigo_abreviacion = 'COTIZACIONES';
+    IF v_n > 1 THEN
+        RAISE EXCEPTION 'Hay varias filas para el área COTIZACIONES.';
+    ELSIF v_n = 0 THEN
+        INSERT INTO parametros.area_tipo
+            (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
+             fecha_creacion, fecha_modificacion)
+        VALUES ('Gestión de Cotizaciones',
+                'Catálogos exclusivos o diferenciados del módulo de Cotizaciones. ' || c_marca_41,
+                'COTIZACIONES', TRUE,
+                COALESCE((SELECT MAX(numero_orden) FROM parametros.area_tipo), 0) + 1,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    END IF;
+    SELECT id INTO v_area_id FROM parametros.area_tipo
+    WHERE nombre = 'Gestión de Cotizaciones' AND codigo_abreviacion = 'COTIZACIONES';
+    IF v_area_id IS NULL THEN
+        RAISE EXCEPTION 'El área COTIZACIONES existe con otro nombre o código.';
     END IF;
 
-    IF (
-        SELECT COUNT(*)
-        FROM parametros.area_tipo a
-        WHERE a.nombre = 'Gestión de Cotizaciones' OR a.codigo_abreviacion = 'COTIZACIONES'
-    ) > 1 THEN
-        RAISE EXCEPTION 'Hay varias filas para el área %, código %; revise parametros.area_tipo.',
-            'Gestión de Cotizaciones', 'COTIZACIONES';
+    -- 2. Tipo: se reutiliza si existe con la identidad exacta.
+    SELECT COUNT(*) INTO v_n FROM parametros.tipo_parametro
+    WHERE area_tipo_id = v_area_id
+      AND (codigo_abreviacion = 'TARIFA_IVA_COT' OR nombre = 'Tarifa de IVA');
+    IF v_n > 1 THEN
+        RAISE EXCEPTION 'Hay varios tipos TARIFA_IVA_COT en el área COTIZACIONES.';
+    ELSIF v_n = 0 THEN
+        INSERT INTO parametros.tipo_parametro
+            (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
+             fecha_creacion, fecha_modificacion, area_tipo_id)
+        VALUES ('Tarifa de IVA',
+                'Tarifas de IVA para Cotizaciones; porcentaje en código y descripción. ' || c_marca_122,
+                'TARIFA_IVA_COT', TRUE,
+                COALESCE((SELECT MAX(numero_orden) FROM parametros.tipo_parametro
+                          WHERE area_tipo_id = v_area_id), 0) + 1,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, v_area_id);
     END IF;
+    SELECT id INTO v_tipo_id FROM parametros.tipo_parametro
+    WHERE area_tipo_id = v_area_id AND activo
+      AND codigo_abreviacion = 'TARIFA_IVA_COT' AND nombre = 'Tarifa de IVA';
+    IF v_tipo_id IS NULL THEN
+        RAISE EXCEPTION 'El tipo TARIFA_IVA_COT existe con otro nombre o código, o está inactivo.';
+    END IF;
+
+    -- 3. Valores: crea los que faltan. Los existentes no se modifican.
+    FOR v IN
+        SELECT * FROM (VALUES
+            (1, 'IVA_05', '5 %', 'Tarifa 5 %; aplicabilidad depende del bien o servicio.'),
+            (2, 'IVA_19', '19 %', 'Tarifa 19 %; aplicabilidad depende del bien o servicio.'),
+            (3, 'IVA_00', '0 %', 'Ítem gravado con tarifa 0 %.'),
+            (4, 'IVA_EXENTO', 'Exento', 'Ítem exento de IVA.'),
+            (5, 'IVA_EXCLUIDO', 'Excluido', 'Ítem excluido de IVA.')
+        ) AS e(orden, codigo, nombre, descripcion)
+        ORDER BY orden
+    LOOP
+        SELECT COUNT(*) INTO v_n FROM parametros.parametro p
+        WHERE p.tipo_parametro_id = v_tipo_id
+          AND (p.codigo_abreviacion = v.codigo OR p.nombre = v.nombre);
+
+        IF v_n > 1 THEN
+            RAISE EXCEPTION 'Hay varias filas para el valor %.', v.codigo;
+        ELSIF v_n = 0 THEN
+            INSERT INTO parametros.parametro
+                (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
+                 fecha_creacion, fecha_modificacion, tipo_parametro_id, parametro_padre_id)
+            VALUES (v.nombre, v.descripcion || ' ' || c_marca_122, v.codigo, TRUE, v.orden,
+                    CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, v_tipo_id, NULL);
+            v_creados := v_creados + 1;
+        ELSIF NOT EXISTS (
+            SELECT 1 FROM parametros.parametro p
+            WHERE p.tipo_parametro_id = v_tipo_id AND p.activo
+              AND p.codigo_abreviacion = v.codigo AND p.nombre = v.nombre
+              AND p.numero_orden = v.orden
+        ) THEN
+            RAISE EXCEPTION 'El valor % existe con un código, nombre u orden inesperado, o está inactivo.', v.codigo;
+        END IF;
+    END LOOP;
+
+    -- 4. Control final: exactamente 5 activos. Los 5 esperados ya se comprobaron.
+    SELECT COUNT(*) INTO v_n FROM parametros.parametro WHERE tipo_parametro_id = v_tipo_id AND activo;
+    IF v_n <> 5 THEN
+        RAISE EXCEPTION 'Control final: hay % valores activos; se esperaban 5.', v_n;
+    END IF;
+
+    RAISE NOTICE 'TARIFA_IVA_COT: % creados, % conservados.', v_creados, 5 - v_creados;
 END $$;
-
-
--- 1. Área dedicada. Se reutiliza si ya existe por nombre o código.
-INSERT INTO parametros.area_tipo
-    (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
-     fecha_creacion, fecha_modificacion)
-SELECT 'Gestión de Cotizaciones',
-       'Catálogos exclusivos o diferenciados del módulo de Cotizaciones. [Semilla: issue #41]',
-       'COTIZACIONES',
-       TRUE,
-       COALESCE((SELECT MAX(numero_orden) FROM parametros.area_tipo), 0) + 1,
-       CURRENT_TIMESTAMP,
-       CURRENT_TIMESTAMP
-WHERE NOT EXISTS (
-    SELECT 1 FROM parametros.area_tipo a
-    WHERE a.nombre = 'Gestión de Cotizaciones' OR a.codigo_abreviacion = 'COTIZACIONES'
-);
-
--- Validación preventiva de identidad del tipo de parámetro (issue #41).
--- Permite que exista el tipo correcto; rechaza colisiones por nombre/código y duplicados.
-DO $$
-BEGIN
-    IF EXISTS (
-        SELECT 1
-        FROM parametros.tipo_parametro t
-        JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
-        WHERE a.nombre = 'Gestión de Cotizaciones'
-          AND a.codigo_abreviacion = 'COTIZACIONES'
-          AND (
-              (t.codigo_abreviacion = 'TARIFA_IVA_COT' AND t.nombre IS DISTINCT FROM 'Tarifa de IVA')
-              OR
-              (t.nombre = 'Tarifa de IVA' AND t.codigo_abreviacion IS DISTINCT FROM 'TARIFA_IVA_COT')
-          )
-    ) THEN
-        RAISE EXCEPTION 'Conflicto de identidad para el tipo %, código % en el área %.',
-            'Tarifa de IVA', 'TARIFA_IVA_COT', 'Gestión de Cotizaciones';
-    END IF;
-
-    IF (
-        SELECT COUNT(*)
-        FROM parametros.tipo_parametro t
-        JOIN parametros.area_tipo a ON a.id = t.area_tipo_id
-        WHERE a.nombre = 'Gestión de Cotizaciones'
-          AND a.codigo_abreviacion = 'COTIZACIONES'
-          AND (t.codigo_abreviacion = 'TARIFA_IVA_COT' OR t.nombre = 'Tarifa de IVA')
-    ) > 1 THEN
-        RAISE EXCEPTION 'Hay varios tipos con el nombre % o código % en el área %.',
-            'Tarifa de IVA', 'TARIFA_IVA_COT', 'Gestión de Cotizaciones';
-    END IF;
-END $$;
-
--- 2. Tipo de parámetro propio de este catálogo.
-INSERT INTO parametros.tipo_parametro
-    (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
-     fecha_creacion, fecha_modificacion, area_tipo_id)
-SELECT 'Tarifa de IVA',
-       'Tarifas de IVA para Cotizaciones; porcentaje en código y descripción. [Semilla: issue #41]',
-       'TARIFA_IVA_COT',
-       TRUE,
-       COALESCE((SELECT MAX(t.numero_orden)
-                 FROM parametros.tipo_parametro t
-                 WHERE t.area_tipo_id = a.id), 0) + 1,
-       CURRENT_TIMESTAMP,
-       CURRENT_TIMESTAMP,
-       a.id
-FROM parametros.area_tipo a
-WHERE a.nombre = 'Gestión de Cotizaciones'
-  AND NOT EXISTS (
-      SELECT 1 FROM parametros.tipo_parametro t
-      WHERE t.area_tipo_id = a.id
-        AND (t.codigo_abreviacion = 'TARIFA_IVA_COT'
-             OR t.nombre = 'Tarifa de IVA')
-  );
-
--- 3. Valores: solo se insertan los códigos que aún no existen en este tipo.
-INSERT INTO parametros.parametro
-    (nombre, descripcion, codigo_abreviacion, activo, numero_orden,
-     fecha_creacion, fecha_modificacion, tipo_parametro_id, parametro_padre_id)
-SELECT v.nombre,
-       v.descripcion || ' [Semilla: issue #41]',
-       v.codigo_abreviacion,
-       TRUE,
-       v.numero_orden,
-       CURRENT_TIMESTAMP,
-       CURRENT_TIMESTAMP,
-       t.id,
-       NULL
-FROM (VALUES
-    ('IVA_05', '5 %', 'Tarifa 5 %; aplicabilidad depende del bien o servicio.', 1),
-    ('IVA_19', '19 %', 'Tarifa 19 %; aplicabilidad depende del bien o servicio.', 2)
-) AS v(codigo_abreviacion, nombre, descripcion, numero_orden)
-JOIN parametros.area_tipo a ON a.nombre = 'Gestión de Cotizaciones'
-JOIN parametros.tipo_parametro t
-  ON t.area_tipo_id = a.id
- AND t.codigo_abreviacion = 'TARIFA_IVA_COT'
-WHERE NOT EXISTS (
-    SELECT 1 FROM parametros.parametro p
-    WHERE p.tipo_parametro_id = t.id
-      AND (p.codigo_abreviacion = v.codigo_abreviacion OR p.nombre = v.nombre)
-);
 
 COMMIT;
