@@ -1,6 +1,6 @@
 # Tarifas de IVA de la oferta (`TARIFA_IVA_COT`) - Issue #122
 
-> **Pendiente de aprobación del equipo.** No ejecutar. Los valores pueden cambiar. La propuesta está en el [comentario de la Issue #122](https://github.com/udistrital/agora_documentacion/issues/122#issuecomment-8136077477).
+> **Aprobado, pendiente de cargue en pruebas.** El detalle está en el [comentario de la Issue #122](https://github.com/udistrital/agora_documentacion/issues/122#issuecomment-8136077477).
 
 | Ambiente | Estado |
 |---|---|

@@ -1,6 +1,6 @@
 # Tipo documental del oferente (`DOCS_OFER_COTI_V2`) - Issue #122
 
-> **Pendiente de aprobación del equipo.** No crear todavía. El código, el nombre, la descripción y el tamaño pueden cambiar. La propuesta está en el [comentario de la Issue #122](https://github.com/udistrital/agora_documentacion/issues/122#issuecomment-8136077477).
+> **Aprobado, pendiente de crear en `documentos_crud` de pruebas.** El detalle está en el [comentario de la Issue #122](https://github.com/udistrital/agora_documentacion/issues/122#issuecomment-8136077477).
 
 Registro de `documento.tipo_documento` en `documentos_crud`, no de Parámetros. Es distinto de `DOCS_COTI_V2` (208), como se definió en la Issue #120.
 
