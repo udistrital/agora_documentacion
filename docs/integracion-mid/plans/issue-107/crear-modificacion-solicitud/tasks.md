@@ -12,7 +12,7 @@ Los cambios se hacen solo en `gestion_cotizaciones_mf`, en la rama `feature/issu
 
 - [x] 2.1 Agregar el método de llamada en el servicio HTTP de solicitud y que las pruebas de 1.1 pasen.
 - [x] 2.2 Cambiar `iniciarEdicionRestringida` para llamar al servicio real cuando la fila tiene `mid.solicitudId`, y conservar el comportamiento actual en otro caso. Verificar que las pruebas de 1.2 y 1.3 pasan.
-- [ ] 2.3 Verificar que, después de la apertura, la pantalla de edición carga el borrador con el `mid.versionId` nuevo: la ruta, el `GET` del MID y los ítems deben apuntar a la versión de modificación. Escribir la prueba antes de confirmarlo. Observado el 22-12-2026: el `GET` y los ítems cargaron la versión 394, pero la URL permaneció en la versión anterior 393; tarea pendiente.
+- [x] 2.3 Verificar que, después de la apertura, la pantalla de edición carga el borrador con el `mid.versionId` nuevo: la ruta, el `GET` del MID y los ítems deben apuntar a la versión de modificación. Escribir la prueba antes de confirmarlo. Observado el 22-12-2026: el `GET` y los ítems cargaron la versión 394, pero la URL permaneció en la versión anterior 393; tarea pendiente. Quedó resuelta por el cambio `corregir-apertura-modificacion-mf`: sus pruebas 1.1 y 1.2 cubren la ruta y el `GET` con el id nuevo (28-12-2026) y la confirmación en vivo queda registrada en `commentarios/verificacion/verificacion_28-12-2026.md`.
 
 ## 3. Cargue masivo en modo restringido
 
@@ -22,7 +22,7 @@ Los cambios se hacen solo en `gestion_cotizaciones_mf`, en la rama `feature/issu
 ## 4. Verificación
 
 - [x] 4.1 Ejecutar las pruebas unitarias de los servicios y del asistente afectados, y registrar el resultado. Ejecutado el 22 de diciembre de 2026: 256 pruebas en 25 suites pasan; el build de desarrollo compila.
-- [ ] 4.2 Verificar en vivo contra el MID: abrir una modificación desde una solicitud enviada; comprobar que el editor carga la versión nueva y que el cargue masivo no aparece. Registrar el resultado en `commentarios/verificacion/` y anotar los registros restaurados después de la prueba. Ejecución del 22-12-2026 registrada en `commentarios/verificacion/verificacion_22-12-2026-01.md`; la URL no quedó apuntando a la versión nueva y el listado sigue devolviendo la vigente, por lo que la integración queda pendiente.
+- [ ] 4.2 Verificar en vivo contra el MID: abrir una modificación desde una solicitud enviada; comprobar que el editor carga la versión nueva y que el cargue masivo no aparece. Registrar el resultado en `commentarios/verificacion/` y anotar los registros restaurados después de la prueba. Ejecución del 22-12-2026 registrada en `commentarios/verificacion/verificacion_22-12-2026.md`; la URL no quedó apuntando a la versión nueva y el listado sigue devolviendo la vigente, por lo que la integración queda pendiente.
 
 ## 5. Documentación viva
 

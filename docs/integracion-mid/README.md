@@ -219,7 +219,7 @@ introducen cambios de modelo en `cotizaciones_crud`. Los cambios de modelo está
 
 ## Hallazgos de la integración de modificación del 22 de diciembre (#107)
 
-- **Ruta del editor.** En la prueba local, `POST /v1/solicitud/modificar/1589` respondió `Data.Id=394` y el editor cargó los datos de esa versión, pero la URL se mantuvo en `/solicitudes/393/solicitar-modificacion`. No es correcto: la ruta debe identificar la versión 394 que se edita. La tarea 2.3 del plan del MF queda pendiente; además de esperar/verificar el resultado de navegación, las acciones posteriores deben usar el nuevo identificador de versión.
+- **Ruta del editor.** En la prueba local, `POST /v1/solicitud/modificar/1589` respondió `Data.Id=394` y el editor cargó los datos de esa versión, pero la URL se mantuvo en `/solicitudes/393/solicitar-modificacion`. No es correcto: la ruta debe identificar la versión 394 que se edita. La tarea 2.3 del plan del MF queda pendiente; además de esperar/verificar el resultado de navegación, las acciones posteriores deben usar el nuevo identificador de versión.*Actualización del 28 de diciembre:* resuelta por el cambio `corregir-apertura-modificacion-mf`: la navegación de apertura apunta a la versión nueva sin el prefijo de la base href, comprueba su resultado y muestra un aviso si falla, y guardar y volver al detalle usan el id de la versión que se edita; las pruebas 1.1 y 1.2 de ese plan quedaron verdes.
 - **Listado con modificación abierta.** El `GET /v1/solicitudes-cotizacion/solicitante/292829` filtrado por el título de prueba respondió con la versión vigente 393, no con la modificación abierta 394. Esto es consistente con `cotizaciones_mid:services/solicitud_listado.go`, que filtra `RegistroActual:true`; la modificación se crea con `RegistroActual=false`. Es el comportamiento actual del endpoint, pero no resuelve cómo volver a una modificación ya abierta. Antes de cambiar el contrato, acordar si se agrega un filtro/parámetro opcional o si se cambia la respuesta general, preservando los clientes que esperan solo la versión vigente. Resultado y evidencia: `commentarios/verificacion/verificacion_22-12-2026-01.md`. *Actualización del 24 de diciembre:* el cambio del MID implementó la selección prioritaria; sin `estados`, el listado devuelve ahora la versión en `MODIFICANDO_SOL_COT` (o en `EN_REVISION_ORD_COT`) en lugar de la versión con `RegistroActual=true`, así que una modificación abierta ya aparece en el listado. Ver la sección de implementación del listado de versiones.
 
 ## Listado de versiones (#107): verificación del CRUD e implementación del MID
@@ -235,7 +235,21 @@ El cambio del CRUD está cerrado: sus grupos 1 a 5 están implementados y verifi
 - **Versiones en modificación editables.** `PUT /v1/solicitud/{id}` actualiza una versión activa no vigente en `MODIFICANDO_SOL_COT` conservando `EstadoId` y `RegistroActual`; una versión en `MODIFICANDO_SOL_COT` vigente responde `409`.
 - **Ítems en una modificación.** Alta, edición y eliminación aceptan una versión activa no vigente en `MODIFICANDO_SOL_COT`; la eliminación inactiva solo la relación y el ítem permanece activo. `EN_REVISION_ORD_COT` y Modificando vigente siguen rechazados con `409`, y el cargue masivo sigue rechazando `RegistroActual=false` antes de procesar el archivo.
 - **Apertura de modificación: nuevo estado.** La versión y su historial de estado se crean ahora en `MODIFICANDO_SOL_COT` (antes `BORRADOR_COT`). Solo puede haber una modificación abierta: una versión activa no vigente en `MODIFICANDO_SOL_COT` o `EN_REVISION_ORD_COT` responde `409`, y con más de una versión en esos estados responde `409` con un error explícito de integridad.
-- **Fuera de alcance.** El flujo de aprobación (issue 111) y la ruta de navegación del editor del MF (tarea pendiente del plan del MF; ver los hallazgos del 22 de diciembre).
+- **Fuera de alcance.** El flujo de aprobación (issue 111) y la ruta de navegación del editor del MF (tarea pendiente del plan del MF; ver los hallazgos del 22 de diciembre).*Actualización del 28 de diciembre:* la ruta de navegación del editor del MF quedó corregida por el cambio `corregir-apertura-modificacion-mf`; ver [la verificación 28-12-2026](commentarios/verificacion/verificacion_28-12-2026.md).
+
+## Implementación y verificación de la apertura de la modificación en el MF (28 de diciembre, #107)
+
+**Cambio implementado en el MF.** El plan `plans/issue-107/corregir-apertura-modificacion-mf/` quedó implementado en `gestion_cotizaciones_mf`, rama `feature/issue-107/crear-modificacion-solicitud`, en `gestion_cotizaciones_mf:src/app/modules/cotizaciones/solicitante/pages/editar-solicitud/editar-solicitud.component.ts`:
+
+- **Apertura de la modificación (D1).** Tras crear la modificación, la navegación usa los comandos de ruta sin el prefijo `/gestion-cotizaciones`, con `replaceUrl`, y comprueba el resultado: si la navegación falla, muestra un aviso con `AlertService` sin bloquear el editor, porque la modificación ya quedó creada; la versión nueva se carga en ambos desenlaces.
+- **Id de la versión editada (D2).** `solicitudId` dejó de ser de solo lectura: nace con el id de la ruta, se actualiza con el `Data.Id` de la respuesta al abrir la modificación y lo usan `alGuardar` y `volverAlDetalle`; `cargar()` sigue partiendo del id de la ruta.
+- **Sin segundo `POST` (D3).** `evaluar` omite el `POST /v1/solicitud/modificar` cuando la versión cargada está en `modificando-solicitud` y abre el editor con esa versión; los demás estados de origen siguen llamando al MID.
+
+**Pruebas.** Especificación nueva en `gestion_cotizaciones_mf:src/app/modules/cotizaciones/solicitante/pages/editar-solicitud/editar-solicitud.component.spec.ts` con 4 pruebas (apertura con el id nuevo, id de la edición en guardar/volver, aviso ante fallo de navegación y continuación sin repetir el `POST`), todas verdes; suite completa 260 de 260 en 26 suites (28 de diciembre).
+
+**Verificación.** Registro en [la verificación 28-12-2026](commentarios/verificacion/verificacion_28-12-2026.md): servicios y despliegue del cambio verificados por HTTP (el chunk del MF servido en 4204 contiene el aviso nuevo y ya no el prefijo eliminado), pruebas unitarias en verde (4 de 4 y 260 de 260) y verificación en vivo con navegador ejecutada en su totalidad el 28 de diciembre con resultado satisfactorio: U1 creó la versión `2110` del maestro `1589` (vigente `393`) con la URL apuntando a la versión nueva, y U2 abrió el editor con la versión `2110` sin repetir el `POST`.
+
+**Documentación viva.** La tarea 2.3 de `plans/issue-107/crear-modificacion-solicitud/tasks.md` quedó marcada como resuelta por este cambio y se corrigió en su tarea 4.2 la referencia rota a `verificacion_22-12-2026.md`.
 
 ## Decisiones y verificación del 19 de diciembre (rutas con parámetros al final, #110)
 
@@ -449,6 +463,8 @@ El cambio del CRUD está cerrado: sus grupos 1 a 5 están implementados y verifi
 - [Verificación en vivo de apertura y edición/eliminación/cargue del 21 de diciembre](commentarios/verificacion/verificacion_21-12-2026-01.md)
 - Listado de versiones y modificaciones en el MID, #107 (implementada y archivada el 24 de diciembre): `cotizaciones_mid:openspec/changes/archive/2026-12-24-listado-versiones-solicitud-cotizacion/`
 - [Verificación de la implementación del listado y las modificaciones en el MID, 24 de diciembre](commentarios/verificacion/verificacion_24-12-2026-02.md)
+- [Corrección de la apertura de la modificación en el MF, #107 (plan)](plans/issue-107/corregir-apertura-modificacion-mf/tasks.md)
+- [Verificación de la apertura de la modificación en el MF, 28 de diciembre](commentarios/verificacion/verificacion_28-12-2026.md)
 
 ## Secuencia de lectura recomendada
 
