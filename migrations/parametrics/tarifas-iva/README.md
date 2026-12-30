@@ -1,10 +1,10 @@
 # Tarifas de IVA de la oferta (`TARIFA_IVA_COT`) - Issue #122
 
-> **Aprobado, pendiente de cargue en pruebas.** El detalle está en el [comentario de la Issue #122](https://github.com/udistrital/agora_documentacion/issues/122#issuecomment-8136077477).
+> **Aprobado y cargado en pruebas.** El detalle está en el [comentario de la Issue #122](https://github.com/udistrital/agora_documentacion/issues/122#issuecomment-8136077477).
 
 | Ambiente | Estado |
 |---|---|
-| Pruebas | Solo `IVA_05` (8206) e `IVA_19` (8207), cargados con la Issue #41. Faltan los 5 nuevos |
+| Pruebas | Ejecutado el 2026-12-29: 5 creados (ids 8554 a 8558, en el orden de la tabla) y 2 conservados (`IVA_05` 8206 e `IVA_19` 8207) |
 | Producción | No ejecutado |
 
 ## Valores
